@@ -123,7 +123,7 @@ storeA (getPtr a) (getData a)
 ** 剩余链表
 ```
 
-这里 `**` 是分离合取，表示各部分使用互不重叠的堆资源。完整的 `store_dll storeA head nodes` 因而同时保留节点顺序、链接结构与逐节点业务资源。
+这里 `**` 是分离合取，表示各部分使用互不重叠的堆资源。链表谓词已经拥有链接字段，`storeA` 不能重复包含这些字段的独占所有权。完整的 `store_dll storeA head nodes` 因而同时保留节点顺序、链接结构与逐节点业务资源。
 
 在当前 ID 验证中，业务侧选择 `A = IdNodeAbs`、`storeA = store_idnode`。链表库统一验证结构操作，业务代码需要恢复宿主并读取 ID 时，再展开具体的 `store_idnode`。
 
@@ -139,15 +139,9 @@ store_dll storeA head (prefix ++ suffix)
 
 这样，节点地址与业务资源的对应关系被纳入链表谓词，减少了业务侧单独维护这份关联的工作。同一套结构证明可以用于不同的 `storeA` 实例。
 
-## 5. storeA 的资源边界
+## 5. 插入调用中的内存权限
 
-链表谓词已经持有 `next/prev` 字段，业务实例不能再次包含它们的独占所有权。对于 `IdNode`，链表负责 `link.node_next/link.node_prev`，`store_idnode` 负责 `id` 字段。它们虽然位于同一个对象中，仍是不同的内存位置。
-
-业务资源也可以放在链表断言之外。只关心链接结构时，可以取 `A = unit`、`storeA = fun _ _ => emp`，由调用者单独持有业务字段。因此，使用非空 `storeA` 的动机来自业务验证的需要，而非内嵌链表结构本身。
-
-## 6. 插入调用中的内存权限
-
-CRTOS 的 `InsertObj` 先根据 ID 选择哈希桶，再把节点插入桶中的链表：
+`InsertObj` 先根据 ID 选择哈希桶，再把节点插入桶中的链表：
 
 ```c
 static void InsertObj(struct IdManager *manager, struct IdNode *idnode)
@@ -182,7 +176,7 @@ void DoubleLinkListInsertNodeAfter(
 }
 ```
 
-这四行只访问 `node_next/node_prev`，没有读取或修改 `id`。所以，在 `InsertObj` 调用这个函数时，可以选择只要求链接资源的规约，把 `id` 字段留在 `InsertObj` 手里。假设该字段的值为 7，资源变化可示意为：
+这四行只访问 `node_next/node_prev`，没有读取或修改 `id`。只要求链接资源的规约可以取 `A = unit`、`storeA = fun _ _ => emp`。因此，在 `InsertObj` 调用这个函数时，可以选择只要求链接资源的规约，把 `id` 字段留在 `InsertObj` 手里。假设该字段的值为 7，资源变化可示意为：
 
 ```text
 调用前：原链表链接 ** 新节点链接 ** idnode->id ↦ 7
@@ -193,7 +187,7 @@ void DoubleLinkListInsertNodeAfter(
 
 **同一个 `id` 字段，对整个 `InsertObj` 是需要提供的资源；对其中调用的 `DoubleLinkListInsertNodeAfter`，则可以作为 frame 保留。** 是否可以 frame，需要看当前证明的是哪一次调用。
 
-## 7. 两种资源组织对后续访问的影响
+## 6. 两种资源组织对后续访问的影响
 
 同一次链表插入，可以把业务资源独立保留，也可以用 `storeA` 将它封装进链表。两种写法不改变 C 程序，但会影响 caller 下一步怎样取得字段资源。
 
