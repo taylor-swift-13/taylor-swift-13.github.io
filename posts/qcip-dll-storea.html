@@ -30,7 +30,7 @@
       <p class="article-deck">从地址级规范的边界出发，解释 storeA 如何连接业务对象与通用链表证明。</p>
     </header>
     <article class="prose">
-<p>内嵌双链表的链接字段位于业务对象内部。链表函数操作这些字段，业务代码却要通过它们找到宿主对象，访问 ID 等业务数据。<code>storeA</code> 的设计目的，是在通用链表规范中保留<strong>每个节点与业务数据、内存资源之间的对应关系</strong>，使结构操作的证明能够用于不同业务对象。</p>
+<p>内嵌双链表的链接字段位于业务对象内部。链表函数操作这些字段，业务代码却要通过它们找到宿主对象，访问 ID 等业务数据。<code>storeA</code> 的设计目的，是在通用链表规范中保留每个节点与业务数据、内存资源之间的对应关系，使结构操作的证明能够用于不同业务对象。</p>
 <h2>1. 只有链表结构还缺少什么</h2>
 <p>例子涉及两个 C 类型：</p>
 <pre><code class="language-c">typedef struct SysDoubleLinklistNode {
@@ -44,7 +44,7 @@ struct IdNode {
 };
 </code></pre>
 <p>设宿主对象地址为 <code>p</code>，内嵌节点地址为 <code>x = &amp;p-&gt;link</code>。链表中的指针指向 <code>x</code>，业务代码读取的字段却是 <code>p-&gt;id</code>。</p>
-<p>如果规范只持有各节点的 <code>next/prev</code> 字段，就能描述链接关系并验证相关指针操作，但无法仅据此说明：<code>x</code> 来自哪个宿主对象、这个对象的 ID 是多少，以及能否读取它的 ID 字段。<strong>能够沿链表找到节点，并不自动意味着具备访问宿主业务字段的依据。</strong></p>
+<p>如果规范只持有各节点的 <code>next/prev</code> 字段，就能描述链接关系并验证相关指针操作，但无法仅据此说明：<code>x</code> 来自哪个宿主对象、这个对象的 ID 是多少，以及能否读取它的 ID 字段。能够沿链表找到节点，并不自动意味着具备访问宿主业务字段的依据。</p>
 <h2>2. CONTAINER_OF 如何访问宿主字段</h2>
 <p>实际代码先遍历哈希桶中的双链表，再恢复宿主地址。下面完整保留内部查找函数；<code>manager-&gt;htable</code> 是哨兵数组，<code>hoffset</code> 用来选择桶，参数检查宏和初始化函数由平台提供。</p>
 <pre><code class="language-c">static struct IdNode *GetObj(struct IdManager *manager, uint16 id)
@@ -112,7 +112,7 @@ idnode = node - delta = p
 </tbody>
 </table>
 <p><code>p &lt;&gt; 0</code> 和 <code>link = idnode_link node</code> 是纯条件；<code>UShort |-&gt; node.(idnode_id)</code> 才提供实际字段的堆资源。因此，仅有“对象对应这个 ID”的纯命题，不足以支持 C 字段读取。</p>
-<p>证明遍历代码时，需要展开或拆分链表谓词，暴露当前节点的这份断言，再分别证明地址计算和字段读取。<strong><code>CONTAINER_OF</code> 计算地址，<code>store_idnode</code> 描述地址对应的对象及可用资源。</strong> 两者通过 <code>node = &amp;p-&gt;link</code> 衔接。</p>
+<p>证明遍历代码时，需要展开或拆分链表谓词，暴露当前节点的这份断言，再分别证明地址计算和字段读取。<code>CONTAINER_OF</code> 计算地址，<code>store_idnode</code> 描述地址对应的对象及可用资源。 两者通过 <code>node = &amp;p-&gt;link</code> 衔接。</p>
 <h2>4. 为什么把它抽象成 storeA</h2>
 <p>通用链表库不应写死 <code>IdNode</code> 的布局。其他业务可能使用不同宿主类型、不同数据字段和不同位置的内嵌节点，因此把业务部分抽象成一个参数：</p>
 <pre><code class="language-coq">storeA : addr -&gt; A -&gt; Assertion
@@ -156,7 +156,7 @@ idnode = node - delta = p
     DoubleLinkListInsertNodeAfter(head, &amp;idnode-&gt;link);
 }
 </code></pre>
-<p>计算 <code>head</code> 的这一行读取了 <code>idnode-&gt;id</code>。因此，<strong>验证整个 <code>InsertObj</code> 时，前条件必须提供这个字段的访问权限。</strong></p>
+<p>计算 <code>head</code> 的这一行读取了 <code>idnode-&gt;id</code>。因此，验证整个 <code>InsertObj</code> 时，前条件必须提供这个字段的访问权限。</p>
 <p>再看最后一行调用的底层函数。它的实际函数体只有四次赋值：</p>
 <pre><code class="language-c">void DoubleLinkListInsertNodeAfter(
     DoubleLinklistType *linklist,
@@ -174,7 +174,7 @@ idnode = node - delta = p
 调用后：更新后的链表链接       ** idnode-&gt;id ↦ 7
 </code></pre>
 <p>这里 <code>idnode-&gt;id ↦ 7</code> 表示拥有该字段的内存资源，并且其中存着 7。它没有用于满足底层插入函数的前条件，而是通过 frame 在这次调用前后保留下来。所谓“留在调用者手里”，指的是证明中的资源划分，不会改变 C 函数的参数或搬运内存。</p>
-<p><strong>同一个 <code>id</code> 字段，对整个 <code>InsertObj</code> 是需要提供的资源；对其中调用的 <code>DoubleLinkListInsertNodeAfter</code>，则可以作为 frame 保留。</strong> 是否可以 frame，需要看当前证明的是哪一次调用。</p>
+<p>同一个 <code>id</code> 字段，对整个 <code>InsertObj</code> 是需要提供的资源；对其中调用的 <code>DoubleLinkListInsertNodeAfter</code>，则可以作为 frame 保留。 是否可以 frame，需要看当前证明的是哪一次调用。</p>
 <h2>6. 两种资源组织对后续访问的影响</h2>
 <p>同一次链表插入，可以把业务资源独立保留，也可以用 <code>storeA</code> 将它封装进链表。两种写法不改变 C 程序，但会影响 caller 下一步怎样取得字段资源。</p>
 <p>先看一个已知节点的调用示例。假设调用前已拥有合法的链表、新节点链接，以及值为 7 的 <code>id</code> 字段；下面在插入之后增加一行读取：</p>
@@ -191,7 +191,7 @@ int value = idnode-&gt;id;
   ├─ 第二个节点的链接 + 对应的 id 字段
   └─ ……
 </code></pre>
-<p>此时 <code>idnode-&gt;id</code> 的资源仍然存在，只是封装在链表谓词内部。证明第二行读取时，需要展开或拆分谓词，取出对应的字段资源；读取后，再根据后续规约需要恢复表示。<strong>对于“已知节点，插入后立即读它”的调用，独立保留字段资源更直接。</strong></p>
+<p>此时 <code>idnode-&gt;id</code> 的资源仍然存在，只是封装在链表谓词内部。证明第二行读取时，需要展开或拆分谓词，取出对应的字段资源；读取后，再根据后续规约需要恢复表示。对于“已知节点，插入后立即读它”的调用，独立保留字段资源更直接。</p>
 <p>当前项目的 <code>InsertObj</code> 验证选择将 ID 资源封装进链表。这种组织方式的好处，可以从 <code>GetObj</code> 的实际遍历代码看出来：</p>
 <pre><code class="language-c">DOUBLE_LINKLIST_FOR_EACH(node, head) {
     idnode = CONTAINER_OF(node, struct IdNode, link);
@@ -201,7 +201,7 @@ int value = idnode-&gt;id;
 }
 </code></pre>
 <p>每一轮访问的对象都由当前 <code>node</code> 决定。使用 <code>storeA</code> 时，展开当前链表节点，可以同时取得它的链接和对应业务资源；再展开具体业务谓词，得到宿主地址以及该对象的 <code>id</code> 字段资源。这样就能依次证明 <code>CONTAINER_OF</code> 的地址计算和 <code>idnode-&gt;id</code> 的读取。</p>
-<p>如果业务资源独立存放，也能证明这段遍历，但每一轮都需要从独立资源集合中提取当前节点对应的 <code>id</code> 字段。<strong>frame 能保留这些资源，不会自动找到当前节点对应的那一份。</strong> 无论采用哪种组织方式，<code>GetObj</code> 的前条件都必须提供它内部读取业务字段所需的权限。</p>
+<p>如果业务资源独立存放，也能证明这段遍历，但每一轮都需要从独立资源集合中提取当前节点对应的 <code>id</code> 字段。frame 能保留这些资源，不会自动找到当前节点对应的那一份。 无论采用哪种组织方式，<code>GetObj</code> 的前条件都必须提供它内部读取业务字段所需的权限。</p>
 <p>因此，已知业务对象、调用后直接使用它的字段时，独立保留资源通常更方便；沿链表逐个查找并访问业务字段时，使用 <code>storeA</code> 通常更方便。底层插入函数在两种情况下都只修改链接，业务字段都保持不变。</p>
 <p><code>storeA</code> 与 frame 可以配合使用：前者组织业务资源，后者保证未访问的资源在调用期间保持不变，即使这些资源原先封装在链表中，展开后也可以通过 frame 保留。库中已有 <code>store_dll_decompose</code> 和 <code>store_dll_compose</code>，支持将携带业务资源的链表拆成“仅含链接的链表与独立业务资源集合”，并重新组合。</p>
 <p>callee 自身会访问哪些字段，可以从函数体确定；后条件把资源单独交还还是封装进数据结构，则需要结合 caller 后续的使用方式设计。缺少具体 caller 时，可以验证 callee 的行为，但还不能确认资源的组织方式是否方便后续业务使用。</p>
