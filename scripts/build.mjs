@@ -21,7 +21,7 @@ const articles = [
     slug: 'accord-assurance',
     date: '2026-12-01',
     title: '从函数契约到库级保证：Accord 如何验证 C 接口的组合',
-    description: '围绕论文原图、原表和关键公式，解释 Accord 怎样把跨接口调用与安全证明连接起来。',
+    description: '一次调用返回时，函数契约必须给出后续调用所需的状态和资源。',
     category: '形式化验证',
   },
   {

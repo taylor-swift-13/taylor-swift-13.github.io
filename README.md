@@ -4,7 +4,7 @@
 
 ## 文章
 
-- [从函数契约到库级保证：Accord 如何验证 C 接口的组合](https://taylor-swift-13.github.io/posts/accord-assurance.html)：围绕论文原图、原表和关键公式，解释 Accord 怎样把跨接口调用与安全证明连接起来。
+- [从函数契约到库级保证：Accord 如何验证 C 接口的组合](https://taylor-swift-13.github.io/posts/accord-assurance.html)：一次调用返回时，函数契约必须给出后续调用所需的状态和资源。
 
 - [怎样评估形式规约：测试用例是形式化的需求](https://taylor-swift-13.github.io/posts/coins-specification-evaluation.html)：从 CLEVER 的评估协议出发，介绍 COINS 的实例化检查、主实验与发现，并整理后续工作的规约评估方式。
 - [如何证明循环不变式是精确的：定义与良基前驱覆盖](https://taylor-swift-13.github.io/posts/exact-invariants-well-founded.html)：从整数状态与循环语义出发，统一定义不变式和 exact，给出良基前驱覆盖定理、完整证明与符号输入例子。
