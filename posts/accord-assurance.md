@@ -2,7 +2,7 @@
 
 **一段函数证明成功，不代表一整个库的调用方式就安全。** `list_push` 可以被证明会返回一条合法链表，但如果契约没有说明新链表和旧链表的关系，调用者就无法据此证明下一步 `list_length` 的前置条件。论文提出 Accord，用接口协议描述跨函数调用中的状态、资源和返回结果，再用 VST/Rocq 检查函数契约能否支撑协议。协议覆盖是否符合真实需求，仍需人工审查。
 
-本文沿论文原图、原表和原公式说明这条论证链。下列原页图像直接取自论文 PDF，保留其中的图表、公式及原有标注；公式以原文记号排印，并紧接着逐项解释。
+本文沿论文原图、原表和原公式说明这条论证链。图表及公式摘自论文 PDF，点击可查看原尺寸。
 
 ## 1. 为什么单个函数证明不够
 
@@ -14,17 +14,25 @@ $$
 
 这里 `xs` 是表示链表内容的数学序列，`Zlength(xs)` 是它的数学长度，`Int.max_signed` 是 C 有符号整数可表示的最大值。这个条件让验证器能证明每次递增都留在 `int` 范围内。它也意味着调用者必须提供满足该条件的链表。
 
-![论文原页第4页，原图1展示链表长度函数、VST规格与证明](../assets/papers/accord-assurance/page-4.png)
+[![图 1　链表长度函数、契约和证明](../assets/papers/accord-assurance/fig1.png)](../assets/papers/accord-assurance/fig1.png)
+
+*图 1　链表长度函数、契约和证明（原文第 4 页）。*
 
 接着看图 2 和图 3。若 `push` 的后置条件只说“返回时仍有某条合法链表”，函数自身可以证明，但调用者不知道链表长度如何变化。于是 `new → push → push → remove → length` 的调用链无法推出 `length` 所需的长度上界。
 
 契约要给出结果与输入之间的关系。`push(l,v)` 返回后表示为 `v :: xs`；`remove(l,v)` 返回后表示为删掉第一个 `v` 的结果，若没有匹配元素则保持 `xs`。这样调用者能逐步算出 `[] → [1] → [2,1] → [2]`，进而证明下一次 `length` 调用合法并返回 1。
 
-![论文原页第5页，原图2比较弱契约与可组合的链表契约](../assets/papers/accord-assurance/page-5.png)
+[![图 2　插入和删除操作的两版契约](../assets/papers/accord-assurance/fig2.png)](../assets/papers/accord-assurance/fig2.png)
 
-![论文原页第6页，原图3给出跨接口调用的客户端](../assets/papers/accord-assurance/page-6.png)
+*图 2　插入和删除操作的两版契约（原文第 5 页）。*
 
-![论文原页第7页，原图4展示 Accord 的保障论证结构](../assets/papers/accord-assurance/page-7.png)
+[![图 3　依次调用五个链表接口的客户端](../assets/papers/accord-assurance/fig3.png)](../assets/papers/accord-assurance/fig3.png)
+
+*图 3　依次调用五个链表接口的客户端（原文第 5 页）。*
+
+[![图 4　从 C 源码到需求的保障论证](../assets/papers/accord-assurance/fig4.png)](../assets/papers/accord-assurance/fig4.png)
+
+*图 4　从 C 源码到需求的保障论证（原文第 6 页）。*
 
 这说明两种契约责任缺一不可：前置条件给实现证明所需的输入边界，后置条件则要把后续调用需要的信息传给调用者。
 
@@ -48,7 +56,9 @@ $$
 
 下标 `s` 指空间资源部分。`*` 是分离逻辑的分离合取，表示各谓词描述的资源可以拆开持有。`GlobalRep`、`BorrowRep`、`LibObjRep` 分别描述全局资源、借入资源和库对象的具体内存表示。它让协议中的“`p` 是活链表”真正对应到可用的内存所有权。
 
-![论文原页第8页，原文给出协议状态解释与链表示例](../assets/papers/accord-assurance/page-8.png)
+[![式（4）　协议状态的逻辑解释](../assets/papers/accord-assurance/eq4.png)](../assets/papers/accord-assurance/eq4.png)
+
+*式（4）　协议状态的逻辑解释（原文第 7 页）。*
 
 对某个状态和接口，协议还定义调用守卫 `G_f`、本次额外借入资源 `BorrowIn_f` 和若干返回分支 `Br_f`。一个分支说明返回值、后继状态、额外逻辑事实及未纳入状态的剩余资源。因此同一个函数可以按成功、失败等不同结果进入不同后继状态。
 
@@ -73,7 +83,9 @@ $$
 
 这公式能抓住链表契约过弱的问题。假设 `push` 只保证“返回后有某条合法链表”，那么函数体证明可以成功。但协议若承诺结果是 `v :: xs`，第二个蕴含无法从任意合法链表推出这个精确关系，逐边证明就会失败。此时要补强 `push` 契约，再证明函数实现满足新契约。
 
-![论文原页第9页，原定义7和定义8给出协议边及逐边蕴含](../assets/papers/accord-assurance/page-9.png)
+[![式（9）　逐边契约的两项蕴含义务](../assets/papers/accord-assurance/eq9.png)](../assets/papers/accord-assurance/eq9.png)
+
+*式（9）　逐边契约的两项蕴含义务（原文第 9 页）。*
 
 ## 4. 定理 11：从单步保证得到调用序列安全
 
@@ -88,37 +100,53 @@ $$
 
 `ValidRun_P(r)` 表示调用序列是协议允许的；`Realizes_P(π,r)` 表示这段真实执行满足协议对参数、借入资源和状态保持的要求；`Safe_L(π)` 表示库调用没有发生 VST/Clight 模型覆盖的运行时错误。这个结论依赖每个函数体满足其契约、每条启用的协议边通过上述蕴含证明，以及已披露的外部函数假设。
 
-![论文原页第10页，定理11及安全性证明](../assets/papers/accord-assurance/page-10.png)
+[![式（10）　定理 11 的安全性结论](../assets/papers/accord-assurance/eq10.png)](../assets/papers/accord-assurance/eq10.png)
+
+*式（10）　定理 11 的安全性结论（原文第 10 页）。*
 
 第11页的图 5 解释了安全性与需求符合性之间的差别。机器证明的是协议接纳的执行都安全，即 `Π_P ⊆ Π_S`。需求本来允许的执行是否都被协议接纳，即 `Π_R ⊆ Π_P`，仍须人审查。作者还构造一条覆盖每个接口、每一步资源条件可满足的见证，排除协议空洞成立，但这不自动证明它覆盖了所有预期用法。
 
-![论文原页第11页，原图5区分协议健全性、非空性与需求符合性](../assets/papers/accord-assurance/page-11.png)
+[![图 5　协议覆盖的执行和需求预期的执行](../assets/papers/accord-assurance/fig5.png)](../assets/papers/accord-assurance/fig5.png)
+
+*图 5　协议覆盖的执行和需求预期的执行（原文第 11 页）。*
 
 ## 5. Accord 的工作流如何生成这些证明
 
 Accord 先从需求和调用关系分析“调用者能提供什么、后续需要什么”，再形成自然语言契约与调用状态描述，交由人审查。随后它生成 Rocq 规格和候选协议，证明函数体及协议边。证明失败后，系统区分缺少证明技巧、契约表达不足和实现缺陷。最后重新构建证明并审计外部假设，再由人确认形式化内容是否符合需求。
 
-![论文原页第12页，原图6展示 Accord 的两阶段工作流与人工检查点](../assets/papers/accord-assurance/page-12.png)
+[![图 6　Accord 的两阶段工作流](../assets/papers/accord-assurance/fig6.png)](../assets/papers/accord-assurance/fig6.png)
+
+*图 6　Accord 的两阶段工作流（原文第 12 页）。*
 
 ## 6. 实验结果说明了什么
 
 论文在 6 个基准家族、7 个实现上构造了保障论证。表 1 汇总 259 个函数体证明，5 个实现还构造了接口协议，共覆盖 52 个接口。额外的功能正确性验证出现在一个红黑树实现和 ML-DSA-65 的选定内部过程。`259/259` 是函数体覆盖数量，不表示所有功能属性都得到证明。
 
-![论文原页第16页，原表1列出基准、属性、函数覆盖与成本](../assets/papers/accord-assurance/page-16.png)
+[![表 1　验证范围、证明数量与成本](../assets/papers/accord-assurance/table1.png)](../assets/papers/accord-assurance/table1.png)
+
+*表 1　验证范围、证明数量与成本（原文第 16 页）。*
 
 证明阶段是主要成本来源。表 2 把 Accord 与通用 OpenCode 基线放在同一 SHA-256/224 模块上比较。两个基线分别完成 11/25 和 19/25 个函数体，Accord 完成 25/25 并提交完整证据包。Accord 使用了更多机器时间和 token，且本实验没有提供同等预算下的消融比较，因此结果展示的是本次整套工作流的交付完成度，不能单独量化接口协议的贡献。
 
-![论文原页第17页，原图7展示成本在阶段和函数任务间的分布](../assets/papers/accord-assurance/page-17.png)
+[![图 7　不同阶段与函数的证明成本](../assets/papers/accord-assurance/fig7.png)](../assets/papers/accord-assurance/fig7.png)
 
-![论文原页第18页，原表2比较 SHA 基线与 Accord，并展示原图8缺陷案例](../assets/papers/accord-assurance/page-18.png)
+*图 7　不同阶段与函数的证明成本（原文第 17 页）。*
+
+[![表 2　SHA 模块上的三组对照](../assets/papers/accord-assurance/table2.png)](../assets/papers/accord-assurance/table2.png)
+
+*表 2　SHA 模块上的三组对照（原文第 18 页）。*
 
 图 8 的历史 SLH-DSA 缺陷说明协议审查为什么重要。设置缓冲区的契约提出“先设算法”的调用限制。审查者追问这条限制背后的原因后，发现缓冲区长度与算法参数可能失去同步，导致后续越界读取。机器证明可以验证“遵守这条限制就安全”，但必须由人判断：这真是调用者的责任，还是实现本应处理的情况？
 
-![论文原页第19页，原文继续解释 SLH-DSA 调用顺序与越界缺陷](../assets/papers/accord-assurance/page-19.png)
+[![图 8(b)　缓冲区接口契约中的前置条件](../assets/papers/accord-assurance/fig8b.png)](../assets/papers/accord-assurance/fig8b.png)
+
+*图 8(b)　缓冲区接口契约中的前置条件（原文第 18 页）。*
 
 附录表 3 列出各组实验的硬件和工具链配置。
 
-![论文原页第34页，原表3列出实验环境与基准分配](../assets/papers/accord-assurance/page-34.png)
+[![表 3　实验环境与基准分配](../assets/papers/accord-assurance/table3.png)](../assets/papers/accord-assurance/table3.png)
+
+*表 3　实验环境与基准分配（原文第 34 页）。*
 
 ## 7. 这篇论文真正形式化了什么
 
