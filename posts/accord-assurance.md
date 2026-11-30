@@ -133,7 +133,3 @@ $$
 Accord 把“上一次调用留下的状态是否足以支持下一次调用”写成数学对象：状态解释连接抽象对象与真实内存，协议边规定调用条件和后继分支，逐边蕴含证明连接函数契约与协议，定理 11 再沿有效运行归纳出安全性。
 
 因此，接口协议的作用不是替人决定需求，而是把跨接口的假设、资源和承诺变成可检查的证明义务。机器能证明已声明的组合是否成立，也能发现函数契约不足；协议是否漏掉真实用户需要的组合，仍然需要对照设计意图审查。
-
-## 原论文
-
-Haokun Li 等，*Function Contracts and Beyond: Machine-Checked Assurance Cases for Conformance of C Libraries to Their Requirements*，2026。
