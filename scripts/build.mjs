@@ -18,6 +18,13 @@ const markdown = new MarkdownIt({ html: false, linkify: true, typographer: false
 
 const articles = [
   {
+    slug: 'accord-assurance',
+    date: '2026-12-01',
+    title: '从函数契约到库级保证：Accord 如何验证 C 接口的组合',
+    description: '围绕论文原图、原表和关键公式，解释 Accord 怎样把跨接口调用与安全证明连接起来。',
+    category: '形式化验证',
+  },
+  {
     slug: 'coins-specification-evaluation',
     date: '2026-11-25',
     title: '怎样评估形式规约：测试用例是形式化的需求',
