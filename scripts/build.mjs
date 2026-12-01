@@ -190,6 +190,8 @@ function articleHtml(article) {
   const sourceAware = article.sourceAware || article.slug === 'vero-coco-prover';
   const articleStyle = article.slug === 'anthropic-formal-verification'
     ? `\n  <link rel="stylesheet" href="../css/anthropic-verification.css?v=${createHash('sha256').update(readFileSync(path.join(root, 'css/anthropic-verification.css'))).digest('hex').slice(0, 12)}">`
+    : article.slug === 'accord-assurance'
+    ? `\n  <style>::target-text { background-color: transparent; color: inherit; }</style>`
     : article.slug === 'coins-specification-evaluation'
     ? `\n  <link rel="stylesheet" href="../css/coins-specification-evaluation.css?v=${createHash('sha256').update(readFileSync(path.join(root, 'css/coins-specification-evaluation.css'))).digest('hex').slice(0, 12)}">`
     : '';
