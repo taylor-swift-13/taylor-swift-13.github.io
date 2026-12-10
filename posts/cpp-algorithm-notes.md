@@ -1,26 +1,66 @@
-## 按名称统计成功和失败次数
+## 题目描述
 
-第一行读入记录数 `n`，接下来每行读入一个名称和一个整数标记。原代码把非零标记计为成功，把 `0` 计为失败。每个名称输出一行，依次写出名称、成功次数和失败次数。
+**时间限制** 1000 ms　**内存限制** 64 MB
 
-先用 `std::unordered_map` 把同名记录合并，再把统计结果放进 `std::vector`。排序时先按成功次数降序，成功次数相同再按失败次数降序，两项都相同就按名称的字典序升序。
+某网站记录了一段时间的访问日志。每条记录包含一个 IP 地址和一个成功标志，`1` 表示成功，`0` 表示失败。统计每个 IP 的成功次数和失败次数，按以下顺序输出。
 
-## 用花括号初始化结构体
+1. 成功次数降序。
+2. 成功次数相同，按失败次数降序。
+3. 两项次数都相同，按 IP 的字符串字典序升序。例如 `"10.0.0.1" < "192.168.0.1" < "8.8.8.8"`。
+
+## 输入输出
+
+**输入** 第一行是记录数 `n`。接下来 `n` 行，每行是一个点分十进制 IP 地址和一个 `0` 或 `1`，用一个空格分隔。
+
+**输出** 每个 IP 输出一行，按顺序写出 IP、成功次数和失败次数，字段之间用一个空格分隔。
+
+## 样例
+
+**输入**
+
+```text
+7
+192.168.0.1 1
+10.0.0.1 0
+192.168.0.1 0
+8.8.8.8 1
+10.0.0.1 1
+8.8.8.8 0
+8.8.4.4 1
+```
+
+**输出**
+
+```text
+10.0.0.1 1 1
+192.168.0.1 1 1
+8.8.8.8 1 1
+8.8.4.4 1 0
+```
+
+前三个 IP 的成功和失败次数都是 `1 1`，按字符串字典序排列。`8.8.4.4` 的成功次数也为 `1`，失败次数为 `0`，所以排在最后。
+
+## C++11 知识点
+
+### 结构体的聚合初始化
+
+**口诀** 花括号里的值，按成员声明顺序一个个填。
 
 ```cpp
 struct item {
-    std::string s;
-    int succ;
+    std::string ip;
+    int success;
     int fail;
 };
 
-item it{s, 0, 0};
+item entry{ip, 0, 0};
 ```
 
-这里的 `item` 是聚合类型。C++11 的聚合初始化按声明顺序初始化成员，所以 `s`、`succ`、`fail` 分别得到名称、`0`、`0`。写成 `item it{};` 时，字符串为空，两个计数也都为 `0`。在函数内只写 `item it;` 时，两个 `int` 成员的值未初始化。
+第一次遇到某个 IP 时，填入 IP，把两个计数都设为 `0`。
 
-对 `std::unordered_map<std::string, item>` 而言，`m.count(s)` 的返回值只有 `0` 和 `1`。首次读到某个名称时，用 `m[s] = item{s, 0, 0};` 建立统计项。随后取出 `m[s]` 的引用，直接更新表里的计数。
+### 遍历 map
 
-## 遍历 map 取出统计结果
+**口诀** `first` 是键，`second` 是值，遍历用 `const auto&` 省复制。
 
 ```cpp
 std::vector<item> items;
@@ -29,27 +69,25 @@ for (const auto& kv : m) {
 }
 ```
 
-`std::map` 和题目里的 `std::unordered_map` 都可以用 C++11 的范围 `for` 遍历。每个元素是一个键值对，`kv.first` 是键，也就是名称，`kv.second` 是该名称对应的 `item`。`const auto&` 让 `kv` 成为只读引用，遍历时省去复制键值对。`push_back` 会把 `item` 复制到待排序的 `vector` 里。
+`std::map` 和 `std::unordered_map` 都能这样遍历。本题把每个 IP 对应的统计结果复制到 `vector` 里排序。
 
-`std::map` 默认按键递增遍历，`std::unordered_map` 的遍历顺序由哈希表内部组织决定。这里所需的顺序取决于统计值，先收集到 `vector`，再用 `std::sort` 排出结果。
+### 用 lambda 排序
 
-## 用 lambda 写三层排序规则
+**口诀** 返回 `true`，`a` 就排在 `b` 前。大值在前用 `a > b`，是降序。小值在前用 `a < b`，是升序。当前项打平，再比下一项。
 
 ```cpp
 std::sort(items.begin(), items.end(), [](const item& a, const item& b) -> bool {
-    if (a.succ != b.succ) {
-        return a.succ > b.succ;
+    if (a.success != b.success) {
+        return a.success > b.success;
     }
     if (a.fail != b.fail) {
         return a.fail > b.fail;
     }
-    return a.s < b.s;
+    return a.ip < b.ip;
 });
 ```
 
-比较器返回 `true` 表示 `a` 应排在 `b` 前面。只有当前比较项相等，才看下一项。失败次数一样时，`a.s < b.s` 负责决定名称的先后。`std::sort` 要求严格弱序，所以上面用 `>` 和 `<` 做严格比较，三个字段都相等时返回 `false`。
-
-`[]` 表示空捕获，比较器只需要两个参数。参数用 `const item&`，每次比较都可以直接读原来的元素，省去复制结构体和字符串。多分支的 lambda 显式写出 `-> bool`，按 C++11 的语法指定返回类型。
+`[]` 是空捕获，`const item&` 让比较器直接读取元素，`-> bool` 显式声明返回类型。所有字段相等时返回 `false`。
 
 ## 完整代码
 
@@ -61,28 +99,31 @@ std::sort(items.begin(), items.end(), [](const item& a, const item& b) -> bool {
 #include <vector>
 
 struct item {
-    std::string s;
-    int succ;
+    std::string ip;
+    int success;
     int fail;
 };
 
 int main() {
+    std::ios::sync_with_stdio(false);
+    std::cin.tie(nullptr);
+
     int n;
     std::cin >> n;
 
     std::unordered_map<std::string, item> m;
     for (int i = 0; i < n; ++i) {
-        std::string s;
-        int succ;
-        std::cin >> s >> succ;
+        std::string ip;
+        int success_flag;
+        std::cin >> ip >> success_flag;
 
-        if (m.count(s) == 0) {
-            m[s] = item{s, 0, 0};
+        if (m.count(ip) == 0) {
+            m[ip] = item{ip, 0, 0};
         }
 
-        item& entry = m[s];
-        if (succ) {
-            ++entry.succ;
+        item& entry = m[ip];
+        if (success_flag == 1) {
+            ++entry.success;
         } else {
             ++entry.fail;
         }
@@ -94,50 +135,19 @@ int main() {
     }
 
     std::sort(items.begin(), items.end(), [](const item& a, const item& b) -> bool {
-        if (a.succ != b.succ) {
-            return a.succ > b.succ;
+        if (a.success != b.success) {
+            return a.success > b.success;
         }
         if (a.fail != b.fail) {
             return a.fail > b.fail;
         }
-        return a.s < b.s;
+        return a.ip < b.ip;
     });
 
     for (const auto& entry : items) {
-        std::cout << entry.s << ' ' << entry.succ << ' ' << entry.fail << '\n';
+        std::cout << entry.ip << ' ' << entry.success << ' ' << entry.fail << '\n';
     }
 }
 ```
 
-## 样例
-
-**输入**
-
-```text
-11
-carol 0
-bob 1
-alice 1
-dave 1
-carol 1
-bob 0
-alice 0
-carol 0
-dave 1
-erin 0
-erin 0
-```
-
-**输出**
-
-```text
-dave 2 0
-carol 1 2
-alice 1 1
-bob 1 1
-erin 0 2
-```
-
-`dave` 成功次数最多，排第一。`carol`、`alice` 和 `bob` 都成功了 `1` 次，`carol` 因失败次数更多排在前面。`alice` 和 `bob` 两项计数都相同，`alice` 按字典序排在 `bob` 前面。
-
-设有 `k` 个不同的名称。把名称哈希、复制和比较的开销视作常数时，哈希统计的平均时间为 `O(n)`，排序时间为 `O(k log k)`，哈希表和结果数组占用 `O(k)` 额外空间。
+设共有 `k` 个不同的 IP。用哈希表统计的平均时间为 `O(n)`，对统计结果排序的时间为 `O(k log k)`，额外空间为 `O(k)`。

@@ -200,6 +200,11 @@ function articleHtml(article) {
     ? `\n  <style>::target-text { background-color: transparent; color: inherit; }</style>`
     : article.slug === 'coins-specification-evaluation'
     ? `\n  <link rel="stylesheet" href="../css/coins-specification-evaluation.css?v=${createHash('sha256').update(readFileSync(path.join(root, 'css/coins-specification-evaluation.css'))).digest('hex').slice(0, 12)}">`
+    : article.slug === 'cpp-algorithm-notes'
+    ? `\n  <style>
+    .prose h3, .prose h3 + p { color: var(--accent); }
+    .prose pre:has(> .language-cpp) { background: #edf5ff; color: #15396c; }
+  </style>`
     : '';
   return `<!doctype html>
 <html lang="zh-CN">
