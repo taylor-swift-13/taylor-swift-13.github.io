@@ -21,7 +21,6 @@ const articles = [
     slug: 'cpp-algorithm-notes',
     date: '2026-12-10',
     title: 'cpp 算法题笔记',
-    description: '按名称统计成功和失败次数，练习 C++11 的结构体初始化、map 遍历和 lambda 排序。',
     category: '算法笔记',
   },
   {
@@ -192,7 +191,7 @@ function articleHtml(article) {
     body = '<p class="reading-key">黑色为原文、附录与公开源码中的内容；<span class="commentary-key">橙色为补充讨论、例子与评价</span>；<span class="external-commentary">蓝色为引用的<a href="https://mp.weixin.qq.com/s/-ITZmEqXeOo4g7TVBvzluA">《解析 Anthropic 的机器码形式化验证：技术路线、潜力与局限》</a>内容</span>。</p>\n' + body;
   }
   const title = escapeHtml(article.title);
-  const description = escapeHtml(article.description);
+  const description = escapeHtml(article.description ?? '');
   const category = escapeHtml(article.category);
   const sourceAware = article.sourceAware || article.slug === 'vero-coco-prover';
   const articleStyle = article.slug === 'anthropic-formal-verification'
@@ -207,8 +206,7 @@ function articleHtml(article) {
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fffdf8">
-  <meta name="description" content="${description}">
+  <meta name="theme-color" content="#fffdf8">${description ? `\n  <meta name="description" content="${description}">` : ''}
   <title>${title} — Notes</title>
   <link rel="stylesheet" href="../css/style.css${styleVersion}">${articleStyle}
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
@@ -230,8 +228,7 @@ function articleHtml(article) {
     <header class="article-header">
       <p class="eyebrow">${category}</p>
       <h1>${title}</h1>
-      <p class="article-date">发布于 <time datetime="${article.date}">${article.date}</time></p>
-      <p class="article-deck">${description}</p>
+      <p class="article-date">发布于 <time datetime="${article.date}">${article.date}</time></p>${description ? `\n      <p class="article-deck">${description}</p>` : ''}
     </header>
     <article class="prose">
 ${body}    </article>
