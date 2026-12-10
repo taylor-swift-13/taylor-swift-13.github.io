@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fffdf8">
+  <meta name="description" content="按名称统计成功和失败次数，练习 C++11 的结构体初始化、map 遍历和 lambda 排序。">
+  <title>cpp 算法题笔记 — Notes</title>
+  <link rel="stylesheet" href="../css/style.css?v=9b12321a426f">
+  <link rel="stylesheet" href="../assets/katex/katex.min.css">
+  <script src="../js/blog.js" defer></script>
+  <script src="../js/visualizations.js" defer></script>
+</head>
+<body class="article-page" id="top">
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="../index.html" aria-label="Notes 首页">Notes</a>
+      <nav aria-label="主导航">
+        <a href="../index.html#writing">文章</a>
+        <a href="https://github.com/taylor-swift-13" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main class="article-shell article-main">
+    <a class="back-link" href="../index.html#writing">← 返回文章列表</a>
+    <header class="article-header">
+      <p class="eyebrow">算法笔记</p>
+      <h1>cpp 算法题笔记</h1>
+      <p class="article-date">发布于 <time datetime="2026-12-10">2026-12-10</time></p>
+      <p class="article-deck">按名称统计成功和失败次数，练习 C++11 的结构体初始化、map 遍历和 lambda 排序。</p>
+    </header>
+    <article class="prose">
+<h2>按名称统计成功和失败次数</h2>
+<p>第一行读入记录数 <code>n</code>，接下来每行读入一个名称和一个整数标记。原代码把非零标记计为成功，把 <code>0</code> 计为失败。每个名称输出一行，依次写出名称、成功次数和失败次数。</p>
+<p>先用 <code>std::unordered_map</code> 把同名记录合并，再把统计结果放进 <code>std::vector</code>。排序时先按成功次数降序，成功次数相同再按失败次数降序，两项都相同就按名称的字典序升序。</p>
+<h2>用花括号初始化结构体</h2>
+<pre><code class="language-cpp">struct item {
+    std::string s;
+    int succ;
+    int fail;
+};
+
+item it{s, 0, 0};
+</code></pre>
+<p>这里的 <code>item</code> 是聚合类型。C++11 的聚合初始化按声明顺序初始化成员，所以 <code>s</code>、<code>succ</code>、<code>fail</code> 分别得到名称、<code>0</code>、<code>0</code>。写成 <code>item it{};</code> 时，字符串为空，两个计数也都为 <code>0</code>。在函数内只写 <code>item it;</code> 时，两个 <code>int</code> 成员的值未初始化。</p>
+<p>对 <code>std::unordered_map&lt;std::string, item&gt;</code> 而言，<code>m.count(s)</code> 的返回值只有 <code>0</code> 和 <code>1</code>。首次读到某个名称时，用 <code>m[s] = item{s, 0, 0};</code> 建立统计项。随后取出 <code>m[s]</code> 的引用，直接更新表里的计数。</p>
+<h2>遍历 map 取出统计结果</h2>
+<pre><code class="language-cpp">std::vector&lt;item&gt; items;
+for (const auto&amp; kv : m) {
+    items.push_back(kv.second);
+}
+</code></pre>
+<p><code>std::map</code> 和题目里的 <code>std::unordered_map</code> 都可以用 C++11 的范围 <code>for</code> 遍历。每个元素是一个键值对，<code>kv.first</code> 是键，也就是名称，<code>kv.second</code> 是该名称对应的 <code>item</code>。<code>const auto&amp;</code> 让 <code>kv</code> 成为只读引用，遍历时省去复制键值对。<code>push_back</code> 会把 <code>item</code> 复制到待排序的 <code>vector</code> 里。</p>
+<p><code>std::map</code> 默认按键递增遍历，<code>std::unordered_map</code> 的遍历顺序由哈希表内部组织决定。这里所需的顺序取决于统计值，先收集到 <code>vector</code>，再用 <code>std::sort</code> 排出结果。</p>
+<h2>用 lambda 写三层排序规则</h2>
+<pre><code class="language-cpp">std::sort(items.begin(), items.end(), [](const item&amp; a, const item&amp; b) -&gt; bool {
+    if (a.succ != b.succ) {
+        return a.succ &gt; b.succ;
+    }
+    if (a.fail != b.fail) {
+        return a.fail &gt; b.fail;
+    }
+    return a.s &lt; b.s;
+});
+</code></pre>
+<p>比较器返回 <code>true</code> 表示 <code>a</code> 应排在 <code>b</code> 前面。只有当前比较项相等，才看下一项。失败次数一样时，<code>a.s &lt; b.s</code> 负责决定名称的先后。<code>std::sort</code> 要求严格弱序，所以上面用 <code>&gt;</code> 和 <code>&lt;</code> 做严格比较，三个字段都相等时返回 <code>false</code>。</p>
+<p><code>[]</code> 表示空捕获，比较器只需要两个参数。参数用 <code>const item&amp;</code>，每次比较都可以直接读原来的元素，省去复制结构体和字符串。多分支的 lambda 显式写出 <code>-&gt; bool</code>，按 C++11 的语法指定返回类型。</p>
+<h2>完整代码</h2>
+<pre><code class="language-cpp">#include &lt;algorithm&gt;
+#include &lt;iostream&gt;
+#include &lt;string&gt;
+#include &lt;unordered_map&gt;
+#include &lt;vector&gt;
+
+struct item {
+    std::string s;
+    int succ;
+    int fail;
+};
+
+int main() {
+    int n;
+    std::cin &gt;&gt; n;
+
+    std::unordered_map&lt;std::string, item&gt; m;
+    for (int i = 0; i &lt; n; ++i) {
+        std::string s;
+        int succ;
+        std::cin &gt;&gt; s &gt;&gt; succ;
+
+        if (m.count(s) == 0) {
+            m[s] = item{s, 0, 0};
+        }
+
+        item&amp; entry = m[s];
+        if (succ) {
+            ++entry.succ;
+        } else {
+            ++entry.fail;
+        }
+    }
+
+    std::vector&lt;item&gt; items;
+    for (const auto&amp; kv : m) {
+        items.push_back(kv.second);
+    }
+
+    std::sort(items.begin(), items.end(), [](const item&amp; a, const item&amp; b) -&gt; bool {
+        if (a.succ != b.succ) {
+            return a.succ &gt; b.succ;
+        }
+        if (a.fail != b.fail) {
+            return a.fail &gt; b.fail;
+        }
+        return a.s &lt; b.s;
+    });
+
+    for (const auto&amp; entry : items) {
+        std::cout &lt;&lt; entry.s &lt;&lt; ' ' &lt;&lt; entry.succ &lt;&lt; ' ' &lt;&lt; entry.fail &lt;&lt; '\n';
+    }
+}
+</code></pre>
+<h2>样例</h2>
+<p><strong>输入</strong></p>
+<pre><code class="language-text">11
+carol 0
+bob 1
+alice 1
+dave 1
+carol 1
+bob 0
+alice 0
+carol 0
+dave 1
+erin 0
+erin 0
+</code></pre>
+<p><strong>输出</strong></p>
+<pre><code class="language-text">dave 2 0
+carol 1 2
+alice 1 1
+bob 1 1
+erin 0 2
+</code></pre>
+<p><code>dave</code> 成功次数最多，排第一。<code>carol</code>、<code>alice</code> 和 <code>bob</code> 都成功了 <code>1</code> 次，<code>carol</code> 因失败次数更多排在前面。<code>alice</code> 和 <code>bob</code> 两项计数都相同，<code>alice</code> 按字典序排在 <code>bob</code> 前面。</p>
+<p>设有 <code>k</code> 个不同的名称。把名称哈希、复制和比较的开销视作常数时，哈希统计的平均时间为 <code>O(n)</code>，排序时间为 <code>O(k log k)</code>，哈希表和结果数组占用 <code>O(k)</code> 额外空间。</p>
+    </article>
+    <div class="article-end"><a class="back-link" href="../index.html#writing">← 返回文章列表</a></div>
+  </main>
+  <footer class="site-footer"><div class="shell footer-inner"><span>© <span id="year">2026</span> Notes</span><a href="#top">返回顶部 ↑</a></div></footer>
+</body>
+</html>

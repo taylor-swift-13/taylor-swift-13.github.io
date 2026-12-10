@@ -18,6 +18,13 @@ const markdown = new MarkdownIt({ html: false, linkify: true, typographer: false
 
 const articles = [
   {
+    slug: 'cpp-algorithm-notes',
+    date: '2026-12-10',
+    title: 'cpp 算法题笔记',
+    description: '按名称统计成功和失败次数，练习 C++11 的结构体初始化、map 遍历和 lambda 排序。',
+    category: '算法笔记',
+  },
+  {
     slug: 'accord-assurance',
     date: '2026-12-01',
     title: '从函数契约到库级保证：Accord 如何验证 C 接口的组合',

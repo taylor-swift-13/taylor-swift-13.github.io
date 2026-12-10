@@ -4,6 +4,8 @@
 
 ## 文章
 
+- [cpp 算法题笔记](https://taylor-swift-13.github.io/posts/cpp-algorithm-notes.html)（C++11 结构体初始化、map 遍历和 lambda 排序）
+
 - [从函数契约到库级保证：Accord 如何验证 C 接口的组合](https://taylor-swift-13.github.io/posts/accord-assurance.html)：一次调用返回时，函数契约必须给出后续调用所需的状态和资源。
 
 - [怎样评估形式规约：测试用例是形式化的需求](https://taylor-swift-13.github.io/posts/coins-specification-evaluation.html)：从 CLEVER 的评估协议出发，介绍 COINS 的实例化检查、主实验与发现，并整理后续工作的规约评估方式。
