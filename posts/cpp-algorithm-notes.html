@@ -8,7 +8,15 @@
   <link rel="stylesheet" href="../css/style.css?v=9b12321a426f">
   <style>
     .prose h3, .prose h3 + p { color: var(--accent); }
-    .prose pre:has(> .language-cpp) { background: #edf5ff; color: #15396c; }
+    .language-cpp .hljs-keyword,
+    .language-cpp .hljs-meta { color: #7b2d76; }
+    .language-cpp .hljs-type,
+    .language-cpp .hljs-built_in,
+    .language-cpp .hljs-title { color: #174b7a; }
+    .language-cpp .hljs-string { color: #25623b; }
+    .language-cpp .hljs-number,
+    .language-cpp .hljs-literal { color: #9a4315; }
+    .language-cpp .hljs-comment { color: #5b5b64; }
   </style>
   <link rel="stylesheet" href="../assets/katex/katex.min.css">
   <script src="../js/blog.js" defer></script>
@@ -64,91 +72,91 @@
 <h2>C++11 知识点</h2>
 <h3>结构体的聚合初始化</h3>
 <p><strong>口诀</strong> 花括号里的值，按成员声明顺序一个个填。</p>
-<pre><code class="language-cpp">struct item {
+<pre><code class="language-cpp"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">item</span> {
     std::string ip;
-    int success;
-    int fail;
+    <span class="hljs-type">int</span> success;
+    <span class="hljs-type">int</span> fail;
 };
 
-item entry{ip, 0, 0};
+item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>};
 </code></pre>
 <p>第一次遇到某个 IP 时，填入 IP，把两个计数都设为 <code>0</code>。</p>
 <h3>遍历 map</h3>
 <p><strong>口诀</strong> <code>first</code> 是键，<code>second</code> 是值，遍历用 <code>const auto&amp;</code> 省复制。</p>
 <pre><code class="language-cpp">std::vector&lt;item&gt; items;
-for (const auto&amp; kv : m) {
-    items.push_back(kv.second);
+<span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; kv : m) {
+    items.<span class="hljs-built_in">push_back</span>(kv.second);
 }
 </code></pre>
 <p><code>std::map</code> 和 <code>std::unordered_map</code> 都能这样遍历。本题把每个 IP 对应的统计结果复制到 <code>vector</code> 里排序。</p>
 <h3>用 lambda 排序</h3>
 <p><strong>口诀</strong> 返回 <code>true</code>，<code>a</code> 就排在 <code>b</code> 前。大值在前用 <code>a &gt; b</code>，是降序。小值在前用 <code>a &lt; b</code>，是升序。当前项打平，再比下一项。</p>
-<pre><code class="language-cpp">std::sort(items.begin(), items.end(), [](const item&amp; a, const item&amp; b) -&gt; bool {
-    if (a.success != b.success) {
-        return a.success &gt; b.success;
+<pre><code class="language-cpp">std::<span class="hljs-built_in">sort</span>(items.<span class="hljs-built_in">begin</span>(), items.<span class="hljs-built_in">end</span>(), [](<span class="hljs-type">const</span> item&amp; a, <span class="hljs-type">const</span> item&amp; b) -&gt; <span class="hljs-type">bool</span> {
+    <span class="hljs-keyword">if</span> (a.success != b.success) {
+        <span class="hljs-keyword">return</span> a.success &gt; b.success;
     }
-    if (a.fail != b.fail) {
-        return a.fail &gt; b.fail;
+    <span class="hljs-keyword">if</span> (a.fail != b.fail) {
+        <span class="hljs-keyword">return</span> a.fail &gt; b.fail;
     }
-    return a.ip &lt; b.ip;
+    <span class="hljs-keyword">return</span> a.ip &lt; b.ip;
 });
 </code></pre>
 <p><code>[]</code> 是空捕获，<code>const item&amp;</code> 让比较器直接读取元素，<code>-&gt; bool</code> 显式声明返回类型。所有字段相等时返回 <code>false</code>。</p>
 <h2>完整代码</h2>
-<pre><code class="language-cpp">#include &lt;algorithm&gt;
-#include &lt;iostream&gt;
-#include &lt;string&gt;
-#include &lt;unordered_map&gt;
-#include &lt;vector&gt;
+<pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;algorithm&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;unordered_map&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
 
-struct item {
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">item</span> {
     std::string ip;
-    int success;
-    int fail;
+    <span class="hljs-type">int</span> success;
+    <span class="hljs-type">int</span> fail;
 };
 
-int main() {
-    std::ios::sync_with_stdio(false);
-    std::cin.tie(nullptr);
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    std::ios::<span class="hljs-built_in">sync_with_stdio</span>(<span class="hljs-literal">false</span>);
+    std::cin.<span class="hljs-built_in">tie</span>(<span class="hljs-literal">nullptr</span>);
 
-    int n;
+    <span class="hljs-type">int</span> n;
     std::cin &gt;&gt; n;
 
     std::unordered_map&lt;std::string, item&gt; m;
-    for (int i = 0; i &lt; n; ++i) {
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; n; ++i) {
         std::string ip;
-        int success_flag;
+        <span class="hljs-type">int</span> success_flag;
         std::cin &gt;&gt; ip &gt;&gt; success_flag;
 
-        if (m.count(ip) == 0) {
-            m[ip] = item{ip, 0, 0};
+        <span class="hljs-keyword">if</span> (m.<span class="hljs-built_in">count</span>(ip) == <span class="hljs-number">0</span>) {
+            m[ip] = item{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>};
         }
 
         item&amp; entry = m[ip];
-        if (success_flag == 1) {
+        <span class="hljs-keyword">if</span> (success_flag == <span class="hljs-number">1</span>) {
             ++entry.success;
-        } else {
+        } <span class="hljs-keyword">else</span> {
             ++entry.fail;
         }
     }
 
     std::vector&lt;item&gt; items;
-    for (const auto&amp; kv : m) {
-        items.push_back(kv.second);
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; kv : m) {
+        items.<span class="hljs-built_in">push_back</span>(kv.second);
     }
 
-    std::sort(items.begin(), items.end(), [](const item&amp; a, const item&amp; b) -&gt; bool {
-        if (a.success != b.success) {
-            return a.success &gt; b.success;
+    std::<span class="hljs-built_in">sort</span>(items.<span class="hljs-built_in">begin</span>(), items.<span class="hljs-built_in">end</span>(), [](<span class="hljs-type">const</span> item&amp; a, <span class="hljs-type">const</span> item&amp; b) -&gt; <span class="hljs-type">bool</span> {
+        <span class="hljs-keyword">if</span> (a.success != b.success) {
+            <span class="hljs-keyword">return</span> a.success &gt; b.success;
         }
-        if (a.fail != b.fail) {
-            return a.fail &gt; b.fail;
+        <span class="hljs-keyword">if</span> (a.fail != b.fail) {
+            <span class="hljs-keyword">return</span> a.fail &gt; b.fail;
         }
-        return a.ip &lt; b.ip;
+        <span class="hljs-keyword">return</span> a.ip &lt; b.ip;
     });
 
-    for (const auto&amp; entry : items) {
-        std::cout &lt;&lt; entry.ip &lt;&lt; ' ' &lt;&lt; entry.success &lt;&lt; ' ' &lt;&lt; entry.fail &lt;&lt; '\n';
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; entry : items) {
+        std::cout &lt;&lt; entry.ip &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; entry.success &lt;&lt; <span class="hljs-string">&#x27; &#x27;</span> &lt;&lt; entry.fail &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
     }
 }
 </code></pre>

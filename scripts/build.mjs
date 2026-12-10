@@ -5,11 +5,23 @@ import { createHash } from 'node:crypto';
 import MarkdownIt from 'markdown-it';
 import texmath from 'markdown-it-texmath';
 import katex from 'katex';
+import hljs from 'highlight.js/lib/core';
+import cpp from 'highlight.js/lib/languages/cpp';
+
+hljs.registerLanguage('cpp', cpp);
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const check = process.argv.includes('--check');
 const styleVersion = `?v=${createHash('sha256').update(readFileSync(path.join(root, 'css/style.css'))).digest('hex').slice(0, 12)}`;
-const markdown = new MarkdownIt({ html: false, linkify: true, typographer: false })
+const markdown = new MarkdownIt({
+  html: false,
+  linkify: true,
+  typographer: false,
+  highlight(source, language) {
+    if (language !== 'cpp') return '';
+    return hljs.highlight(source, { language }).value;
+  },
+})
   .use(texmath, {
     engine: katex,
     delimiters: 'dollars',
@@ -203,7 +215,15 @@ function articleHtml(article) {
     : article.slug === 'cpp-algorithm-notes'
     ? `\n  <style>
     .prose h3, .prose h3 + p { color: var(--accent); }
-    .prose pre:has(> .language-cpp) { background: #edf5ff; color: #15396c; }
+    .language-cpp .hljs-keyword,
+    .language-cpp .hljs-meta { color: #7b2d76; }
+    .language-cpp .hljs-type,
+    .language-cpp .hljs-built_in,
+    .language-cpp .hljs-title { color: #174b7a; }
+    .language-cpp .hljs-string { color: #25623b; }
+    .language-cpp .hljs-number,
+    .language-cpp .hljs-literal { color: #9a4315; }
+    .language-cpp .hljs-comment { color: #5b5b64; }
   </style>`
     : '';
   return `<!doctype html>
