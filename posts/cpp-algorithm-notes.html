@@ -161,6 +161,62 @@ item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</
 }
 </code></pre>
 <p>设共有 <code>k</code> 个不同的 IP。用哈希表统计的平均时间为 <code>O(n)</code>，对统计结果排序的时间为 <code>O(k log k)</code>，额外空间为 <code>O(k)</code>。</p>
+<h2>2887 能被 3、5、7 整除的数</h2>
+<p>输入包含多组数据，每组一个整数。对每个整数输出一行，按从小到大的顺序列出能整除它的 <code>3</code>、<code>5</code>、<code>7</code>，相邻数字用一个空格分隔。三个数都不能整除它时，输出小写字母 <code>n</code>。</p>
+<p><strong>样例输入</strong></p>
+<pre><code class="language-text">0 5 15 105
+</code></pre>
+<p><strong>样例输出</strong></p>
+<pre><code class="language-text">3 5 7
+5
+3 5
+3 5 7
+</code></pre>
+<h3>用 <code>while (cin &gt;&gt; n)</code> 读取多组输入</h3>
+<p><strong>口诀</strong> 读到一个就处理一个，读不出下一个就停。</p>
+<pre><code class="language-cpp"><span class="hljs-type">int</span> n;
+<span class="hljs-keyword">while</span> (std::cin &gt;&gt; n) {
+    <span class="hljs-comment">// 处理刚读到的 n</span>
+}
+</code></pre>
+<p>每次判断循环条件时，<code>std::cin &gt;&gt; n</code> 都会尝试读取下一个整数。读取成功才进入循环体，遇到文件末尾或读取失败就退出。读取整数时会跳过空格、换行和制表符，所以样例的四个整数写在同一行或分成四行，结果都一样。</p>
+<h3>判断整除与拼接输出</h3>
+<p>依次用三个独立的 <code>if</code> 检查余数。比如 <code>15</code> 能同时被 <code>3</code> 和 <code>5</code> 整除，两项都要输出。<code>0</code> 对这三个数取余都是 <code>0</code>，所以要输出 <code>3 5 7</code>。</p>
+<p>每组输入都从空字符串 <code>s</code> 开始。追加除数时，<code>s</code> 里已有内容才先补一个空格。三个判断都结束后，如果 <code>s</code> 还是空的，就把它设为 <code>n</code>。原代码在这种情况下会输出空行。</p>
+<p><strong>完整代码</strong></p>
+<pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">int</span> n;
+    <span class="hljs-keyword">while</span> (std::cin &gt;&gt; n) {
+        std::string s;
+
+        <span class="hljs-keyword">if</span> (n % <span class="hljs-number">3</span> == <span class="hljs-number">0</span>) {
+            s = <span class="hljs-string">&quot;3&quot;</span>;
+        }
+
+        <span class="hljs-keyword">if</span> (n % <span class="hljs-number">5</span> == <span class="hljs-number">0</span>) {
+            <span class="hljs-keyword">if</span> (!s.<span class="hljs-built_in">empty</span>()) {
+                s += <span class="hljs-string">&#x27; &#x27;</span>;
+            }
+            s += <span class="hljs-string">&#x27;5&#x27;</span>;
+        }
+
+        <span class="hljs-keyword">if</span> (n % <span class="hljs-number">7</span> == <span class="hljs-number">0</span>) {
+            <span class="hljs-keyword">if</span> (!s.<span class="hljs-built_in">empty</span>()) {
+                s += <span class="hljs-string">&#x27; &#x27;</span>;
+            }
+            s += <span class="hljs-string">&#x27;7&#x27;</span>;
+        }
+
+        <span class="hljs-keyword">if</span> (s.<span class="hljs-built_in">empty</span>()) {
+            s = <span class="hljs-string">&quot;n&quot;</span>;
+        }
+        std::cout &lt;&lt; s &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    }
+}
+</code></pre>
     </article>
     <div class="article-end"><a class="back-link" href="../index.html#writing">← 返回文章列表</a></div>
   </main>
