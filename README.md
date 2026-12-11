@@ -4,7 +4,7 @@
 
 ## 文章
 
-- [cpp 算法题笔记](https://taylor-swift-13.github.io/posts/cpp-algorithm-notes.html)（C++11 结构体初始化、map 遍历和 lambda 排序）
+- [cpp 算法题笔记](https://taylor-swift-13.github.io/posts/cpp-algorithm-notes.html)（C++17 结构体初始化、map 遍历和 lambda 排序）
 
 - [从函数契约到库级保证：Accord 如何验证 C 接口的组合](https://taylor-swift-13.github.io/posts/accord-assurance.html)：一次调用返回时，函数契约必须给出后续调用所需的状态和资源。
 

@@ -40,7 +40,7 @@
 
 前三个 IP 的成功和失败次数都是 `1 1`，按字符串字典序排列。`8.8.4.4` 的成功次数也为 `1`，失败次数为 `0`，所以排在最后。
 
-## C++11 知识点
+## C++17 知识点
 
 ### 结构体的聚合初始化
 
@@ -58,25 +58,25 @@ item entry{ip, 0, 0};
 
 第一次遇到某个 IP 时，填入 IP，把两个计数都设为 `0`。
 
-### 遍历 map
+### 用结构化绑定遍历 map
 
-**口诀** `first` 是键，`second` 是值，遍历用 `const auto&` 省复制。
+**口诀** 键在前，值在后。`[ip, entry]` 依次绑定键值对的 `first` 和 `second`。
 
 ```cpp
 std::vector<item> items;
-for (const auto& kv : m) {
-    items.push_back(kv.second);
+for (const auto& [ip, entry] : m) {
+    items.push_back(entry);
 }
 ```
 
-`std::map` 和 `std::unordered_map` 都能这样遍历。本题把每个 IP 对应的统计结果复制到 `vector` 里排序。
+`std::map` 和 `std::unordered_map` 都能用这项 C++17 语法。`const auto&` 直接引用键值对，`push_back` 再把统计结果复制到 `vector` 里排序。
 
 ### 用 lambda 排序
 
 **口诀** 返回 `true`，`a` 就排在 `b` 前。大值在前用 `a > b`，是降序。小值在前用 `a < b`，是升序。当前项打平，再比下一项。
 
 ```cpp
-std::sort(items.begin(), items.end(), [](const item& a, const item& b) -> bool {
+std::sort(items.begin(), items.end(), [](const item& a, const item& b) {
     if (a.success != b.success) {
         return a.success > b.success;
     }
@@ -87,9 +87,11 @@ std::sort(items.begin(), items.end(), [](const item& a, const item& b) -> bool {
 });
 ```
 
-`[]` 是空捕获，`const item&` 让比较器直接读取元素，`-> bool` 显式声明返回类型。所有字段相等时返回 `false`。
+`[]` 是空捕获，`const item&` 让比较器直接读取元素。三个 `return` 都是布尔表达式，编译器会推导出返回类型 `bool`。所有字段相等时返回 `false`。
 
 ## 完整代码
+
+编译时使用 `-std=c++17`。
 
 ```cpp
 #include <algorithm>
@@ -130,11 +132,11 @@ int main() {
     }
 
     std::vector<item> items;
-    for (const auto& kv : m) {
-        items.push_back(kv.second);
+    for (const auto& [ip, entry] : m) {
+        items.push_back(entry);
     }
 
-    std::sort(items.begin(), items.end(), [](const item& a, const item& b) -> bool {
+    std::sort(items.begin(), items.end(), [](const item& a, const item& b) {
         if (a.success != b.success) {
             return a.success > b.success;
         }
