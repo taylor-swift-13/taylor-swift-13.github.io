@@ -226,3 +226,73 @@ int main() {
     }
 }
 ```
+
+## 忽略大小写的字符串比较
+
+输入两行字符串，每行长度小于 `80`。忽略字母大小写，按字典序比较两行。第一行更小输出 `<`，更大输出 `>`，相等输出 `=`。[OpenJudge 题面转载](https://blog.51cto.com/u_15067236/3796863)
+
+**样例输入**
+
+```text
+Hello
+hello
+```
+
+**样例输出**
+
+```text
+=
+```
+
+### ASCII 中 `'a'` 比 `'A'` 大 32
+
+**口诀** 大写在前，小写在后。小写转大写，减去 `'a' - 'A'`。
+
+`'A'` 的 ASCII 值是 `65`，`'a'` 是 `97`，相差 `32`。比较前，把两边的小写字母都转成大写。因此 `Hello` 和 `hello` 比较时，两个首字母都按 `H` 处理。
+
+转换范围是 `'a' <= c && c <= 'z'`。原代码只判断下界 `c >= 'a'`，会把 `{` 等 ASCII 值更大的符号也改掉。
+
+### 读整行，再逐字符比较
+
+题面提到的 `gets` 在 C++14 已被移除。C++17 可以用 `std::getline` 每次读入一整行，包括行内的空格。`cin >> s` 按空白分隔，只读到下一个空格或换行前。[`std::gets` 文档](https://en.cppreference.com/cpp/io/c/gets) · [`std::getline` 文档](https://en.cppreference.com/cpp/string/basic_string/getline)
+
+从下标 `0` 开始比较，第一次遇到转换后不同的字符，就由这一对字符决定结果。如果共同部分全部相等，再比较长度。例如 `Ab` 是 `aBC` 忽略大小写后的前缀，所以 `Ab` 更小。只有共同部分相等且长度也相同，才输出 `=`。
+
+**完整代码**
+
+```cpp
+#include <cstddef>
+#include <iostream>
+#include <string>
+
+char to_upper_ascii(char c) {
+    if (c >= 'a' && c <= 'z') {
+        return static_cast<char>(c - ('a' - 'A'));
+    }
+    return c;
+}
+
+int main() {
+    std::string s, t;
+    if (!std::getline(std::cin, s) || !std::getline(std::cin, t)) {
+        return 0;
+    }
+
+    for (std::size_t i = 0; i < s.size() && i < t.size(); ++i) {
+        const char cs = to_upper_ascii(s[i]);
+        const char ct = to_upper_ascii(t[i]);
+        if (cs != ct) {
+            std::cout << (cs < ct ? '<' : '>') << '\n';
+            return 0;
+        }
+    }
+
+    char result = '=';
+    if (s.size() < t.size()) {
+        result = '<';
+    } else if (s.size() > t.size()) {
+        result = '>';
+    }
+    std::cout << result << '\n';
+}
+```
