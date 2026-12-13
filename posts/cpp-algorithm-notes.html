@@ -230,43 +230,47 @@ hello
 <p><strong>口诀</strong> 大写在前，小写在后。小写转大写，减去 <code>'a' - 'A'</code>。</p>
 <p><code>'A'</code> 的 ASCII 值是 <code>65</code>，<code>'a'</code> 是 <code>97</code>，相差 <code>32</code>。比较前，把两边的小写字母都转成大写。因此 <code>Hello</code> 和 <code>hello</code> 比较时，两个首字母都按 <code>H</code> 处理。</p>
 <p>转换范围是 <code>'a' &lt;= c &amp;&amp; c &lt;= 'z'</code>。原代码只判断下界 <code>c &gt;= 'a'</code>，会把 <code>{</code> 等 ASCII 值更大的符号也改掉。</p>
-<h3>读整行，再逐字符比较</h3>
-<p>题面提到的 <code>gets</code> 在 C++14 已被移除。C++17 可以用 <code>std::getline</code> 每次读入一整行，包括行内的空格。<code>cin &gt;&gt; s</code> 按空白分隔，只读到下一个空格或换行前。<a href="https://en.cppreference.com/cpp/io/c/gets"><code>std::gets</code> 文档</a> · <a href="https://en.cppreference.com/cpp/string/basic_string/getline"><code>std::getline</code> 文档</a></p>
-<p>从下标 <code>0</code> 开始比较，第一次遇到转换后不同的字符，就由这一对字符决定结果。如果共同部分全部相等，再比较长度。例如 <code>Ab</code> 是 <code>aBC</code> 忽略大小写后的前缀，所以 <code>Ab</code> 更小。只有共同部分相等且长度也相同，才输出 <code>=</code>。</p>
-<p><strong>完整代码</strong></p>
-<pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;cstddef&gt;</span></span>
-<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<h3><code>cin &gt;&gt; s &gt;&gt; t</code> 怎么读</h3>
+<p><code>cin</code> 是输入流。<code>cin &gt;&gt; s</code> 跳过前导空白，读到下一个空白为止。<code>getline</code> 从输入流读到换行为止，保留行内的空格。例如输入 <code>Hello World</code>，<code>cin &gt;&gt; s</code> 读到 <code>Hello</code>，按行读取则得到 <code>Hello World</code>。<a href="https://en.cppreference.com/cpp/string/basic_string/operator_ltltgtgt">字符串提取运算符</a> · <a href="https://en.cppreference.com/cpp/string/basic_string/getline"><code>std::getline</code> 文档</a></p>
+<p>样例每行只有一个词，所以 <code>cin &gt;&gt; s &gt;&gt; t</code> 会依次读到 <code>Hello</code> 和 <code>hello</code>。如果某行含有空格，<code>s</code> 和 <code>t</code> 可能会读到同一行的两个词。</p>
+<h3>逐字符比较</h3>
+<p><code>left</code> 和 <code>right</code> 同时向后移动。遇到第一对转换后不同的字符，就用 <code>flag</code> 记录比较结果并退出循环。</p>
+<p>如果比较到其中一个字符串结束时 <code>flag</code> 仍为 <code>0</code>，说明共同部分相等。原代码此时直接输出 <code>=</code>。例如 <code>Ab</code> 和 <code>aBC</code> 会被判为相等，按题意应再比较长度，输出 <code>&lt;</code>。</p>
+<p><strong>原代码</strong></p>
+<pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
 
-<span class="hljs-function"><span class="hljs-type">char</span> <span class="hljs-title">to_upper_ascii</span><span class="hljs-params">(<span class="hljs-type">char</span> c)</span> </span>{
-    <span class="hljs-keyword">if</span> (c &gt;= <span class="hljs-string">&#x27;a&#x27;</span> &amp;&amp; c &lt;= <span class="hljs-string">&#x27;z&#x27;</span>) {
-        <span class="hljs-keyword">return</span> <span class="hljs-keyword">static_cast</span>&lt;<span class="hljs-type">char</span>&gt;(c - (<span class="hljs-string">&#x27;a&#x27;</span> - <span class="hljs-string">&#x27;A&#x27;</span>));
-    }
-    <span class="hljs-keyword">return</span> c;
-}
+<span class="hljs-keyword">using</span> <span class="hljs-keyword">namespace</span> std;
 
 <span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
-    std::string s, t;
-    <span class="hljs-keyword">if</span> (!std::<span class="hljs-built_in">getline</span>(std::cin, s) || !std::<span class="hljs-built_in">getline</span>(std::cin, t)) {
-        <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
-    }
+    string s, t;
+    cin &gt;&gt; s &gt;&gt; t;
 
-    <span class="hljs-keyword">for</span> (std::<span class="hljs-type">size_t</span> i = <span class="hljs-number">0</span>; i &lt; s.<span class="hljs-built_in">size</span>() &amp;&amp; i &lt; t.<span class="hljs-built_in">size</span>(); ++i) {
-        <span class="hljs-type">const</span> <span class="hljs-type">char</span> cs = <span class="hljs-built_in">to_upper_ascii</span>(s[i]);
-        <span class="hljs-type">const</span> <span class="hljs-type">char</span> ct = <span class="hljs-built_in">to_upper_ascii</span>(t[i]);
-        <span class="hljs-keyword">if</span> (cs != ct) {
-            std::cout &lt;&lt; (cs &lt; ct ? <span class="hljs-string">&#x27;&lt;&#x27;</span> : <span class="hljs-string">&#x27;&gt;&#x27;</span>) &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
-            <span class="hljs-keyword">return</span> <span class="hljs-number">0</span>;
+    <span class="hljs-type">int</span> left = <span class="hljs-number">0</span>;
+    <span class="hljs-type">int</span> right = <span class="hljs-number">0</span>;
+    <span class="hljs-type">int</span> flag = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">while</span> (left &lt; s.<span class="hljs-built_in">size</span>() &amp;&amp; right &lt; t.<span class="hljs-built_in">size</span>()) {
+        <span class="hljs-type">char</span> cs = s[left];
+        <span class="hljs-type">char</span> ct = t[right];
+
+        <span class="hljs-keyword">if</span> (cs &gt;= <span class="hljs-string">&#x27;a&#x27;</span>) cs = cs - (<span class="hljs-string">&#x27;a&#x27;</span> - <span class="hljs-string">&#x27;A&#x27;</span>);
+        <span class="hljs-keyword">if</span> (ct &gt;= <span class="hljs-string">&#x27;a&#x27;</span>) ct = ct - (<span class="hljs-string">&#x27;a&#x27;</span> - <span class="hljs-string">&#x27;A&#x27;</span>);
+
+        <span class="hljs-keyword">if</span> (cs &gt; ct) {
+            flag = <span class="hljs-number">1</span>;
+            <span class="hljs-keyword">break</span>;
+        } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (cs &lt; ct) {
+            flag = <span class="hljs-number">-1</span>;
+            <span class="hljs-keyword">break</span>;
         }
+        left++;
+        right++;
     }
 
-    <span class="hljs-type">char</span> result = <span class="hljs-string">&#x27;=&#x27;</span>;
-    <span class="hljs-keyword">if</span> (s.<span class="hljs-built_in">size</span>() &lt; t.<span class="hljs-built_in">size</span>()) {
-        result = <span class="hljs-string">&#x27;&lt;&#x27;</span>;
-    } <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (s.<span class="hljs-built_in">size</span>() &gt; t.<span class="hljs-built_in">size</span>()) {
-        result = <span class="hljs-string">&#x27;&gt;&#x27;</span>;
-    }
-    std::cout &lt;&lt; result &lt;&lt; <span class="hljs-string">&#x27;\n&#x27;</span>;
+    <span class="hljs-keyword">if</span> (flag == <span class="hljs-number">0</span>) cout &lt;&lt; <span class="hljs-string">&quot;=&quot;</span>;
+    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (flag == <span class="hljs-number">1</span>) cout &lt;&lt; <span class="hljs-string">&quot;&gt;&quot;</span>;
+    <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (flag == <span class="hljs-number">-1</span>) cout &lt;&lt; <span class="hljs-string">&quot;&lt;&quot;</span>;
 }
 </code></pre>
     </article>

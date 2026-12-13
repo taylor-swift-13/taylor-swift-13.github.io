@@ -252,47 +252,54 @@ hello
 
 转换范围是 `'a' <= c && c <= 'z'`。原代码只判断下界 `c >= 'a'`，会把 `{` 等 ASCII 值更大的符号也改掉。
 
-### 读整行，再逐字符比较
+### `cin >> s >> t` 怎么读
 
-题面提到的 `gets` 在 C++14 已被移除。C++17 可以用 `std::getline` 每次读入一整行，包括行内的空格。`cin >> s` 按空白分隔，只读到下一个空格或换行前。[`std::gets` 文档](https://en.cppreference.com/cpp/io/c/gets) · [`std::getline` 文档](https://en.cppreference.com/cpp/string/basic_string/getline)
+`cin` 是输入流。`cin >> s` 跳过前导空白，读到下一个空白为止。`getline` 从输入流读到换行为止，保留行内的空格。例如输入 `Hello World`，`cin >> s` 读到 `Hello`，按行读取则得到 `Hello World`。[字符串提取运算符](https://en.cppreference.com/cpp/string/basic_string/operator_ltltgtgt) · [`std::getline` 文档](https://en.cppreference.com/cpp/string/basic_string/getline)
 
-从下标 `0` 开始比较，第一次遇到转换后不同的字符，就由这一对字符决定结果。如果共同部分全部相等，再比较长度。例如 `Ab` 是 `aBC` 忽略大小写后的前缀，所以 `Ab` 更小。只有共同部分相等且长度也相同，才输出 `=`。
+样例每行只有一个词，所以 `cin >> s >> t` 会依次读到 `Hello` 和 `hello`。如果某行含有空格，`s` 和 `t` 可能会读到同一行的两个词。
 
-**完整代码**
+### 逐字符比较
+
+`left` 和 `right` 同时向后移动。遇到第一对转换后不同的字符，就用 `flag` 记录比较结果并退出循环。
+
+如果比较到其中一个字符串结束时 `flag` 仍为 `0`，说明共同部分相等。原代码此时直接输出 `=`。例如 `Ab` 和 `aBC` 会被判为相等，按题意应再比较长度，输出 `<`。
+
+**原代码**
 
 ```cpp
-#include <cstddef>
 #include <iostream>
 #include <string>
 
-char to_upper_ascii(char c) {
-    if (c >= 'a' && c <= 'z') {
-        return static_cast<char>(c - ('a' - 'A'));
-    }
-    return c;
-}
+using namespace std;
 
 int main() {
-    std::string s, t;
-    if (!std::getline(std::cin, s) || !std::getline(std::cin, t)) {
-        return 0;
-    }
+    string s, t;
+    cin >> s >> t;
 
-    for (std::size_t i = 0; i < s.size() && i < t.size(); ++i) {
-        const char cs = to_upper_ascii(s[i]);
-        const char ct = to_upper_ascii(t[i]);
-        if (cs != ct) {
-            std::cout << (cs < ct ? '<' : '>') << '\n';
-            return 0;
+    int left = 0;
+    int right = 0;
+    int flag = 0;
+
+    while (left < s.size() && right < t.size()) {
+        char cs = s[left];
+        char ct = t[right];
+
+        if (cs >= 'a') cs = cs - ('a' - 'A');
+        if (ct >= 'a') ct = ct - ('a' - 'A');
+
+        if (cs > ct) {
+            flag = 1;
+            break;
+        } else if (cs < ct) {
+            flag = -1;
+            break;
         }
+        left++;
+        right++;
     }
 
-    char result = '=';
-    if (s.size() < t.size()) {
-        result = '<';
-    } else if (s.size() > t.size()) {
-        result = '>';
-    }
-    std::cout << result << '\n';
+    if (flag == 0) cout << "=";
+    else if (flag == 1) cout << ">";
+    else if (flag == -1) cout << "<";
 }
 ```
