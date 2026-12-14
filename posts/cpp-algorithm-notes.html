@@ -382,6 +382,110 @@ $$
     }
 }
 </code></pre>
+<h2>堆与优先队列：合并开销最小</h2>
+<p>有 <code>n</code> 堆物品，每次任选两堆合并，开销等于两堆的重量之和。把合并后的新堆放回，直到只剩一堆。怎样让总开销最小？</p>
+<h3>大根堆和小根堆</h3>
+<p><strong>口诀</strong> 大根堆，大的先出。小根堆，小的先出。默认取最大，写 <code>greater&lt;&gt;</code> 取最小。</p>
+<p>二叉堆是一棵完全二叉树。大根堆中，每个父节点都大于等于它的孩子，所以根节点最大。小根堆正好相反，根节点最小。兄弟节点之间没有大小顺序要求。</p>
+<p>C++ 的 <code>priority_queue</code> 是优先队列。用同一组数 <code>4 1 7 2</code> 建堆，连续调用 <code>top()</code> 取值、<code>pop()</code> 删除，就能看到两种出队顺序。</p>
+<table>
+<thead>
+<tr>
+<th>声明</th>
+<th>堆顶</th>
+<th>依次出队</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>priority_queue&lt;int&gt; big;</code></td>
+<td>最大值 7</td>
+<td>7、4、2、1</td>
+</tr>
+<tr>
+<td><code>priority_queue&lt;int, vector&lt;int&gt;, greater&lt;&gt;&gt; small;</code></td>
+<td>最小值 1</td>
+<td>1、2、4、7</td>
+</tr>
+</tbody>
+</table>
+<p>三个模板参数依次指定元素类型、底层容器和比较规则。为什么 <code>greater&lt;&gt;</code> 取出的反而是最小值？在优先队列里，比较器返回 <code>true</code> 表示第一个元素的出队优先级更低。比如 <code>greater&lt;&gt;{}(7, 1)</code> 返回 <code>true</code>，所以 1 比 7 先出队。</p>
+<h3>每轮取两个最小值</h3>
+<p><strong>口诀</strong> 取一个，弹一个。两数相加，既要记账，也要放回。</p>
+<p>用 <code>4 1 7 2</code> 试一遍。表中为了方便查看，把剩余重量从小到大列出。</p>
+<table>
+<thead>
+<tr>
+<th>本轮取出</th>
+<th>合并后放回</th>
+<th>剩余重量</th>
+<th>累计开销</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1、2</td>
+<td>3</td>
+<td>3、4、7</td>
+<td>3</td>
+</tr>
+<tr>
+<td>3、4</td>
+<td>7</td>
+<td>7、7</td>
+<td>10</td>
+</tr>
+<tr>
+<td>7、7</td>
+<td>14</td>
+<td>14</td>
+<td>24</td>
+</tr>
+</tbody>
+</table>
+<p>第一轮合出的 3 比 4 和 7 都小，所以第二轮又要取出它。最后堆顶的 14 是总重量，输出的 24 是三次合并的开销之和。</p>
+<p>为什么先合并小的？一个数参与几轮合并，它的重量就会被累计几次。这里 1 和 2 各算了三次，最大的 7 只算了一次。换成大根堆，先合并 7 和 4，三次开销依次是 11、13、14，总计 38。</p>
+<p><strong>示例输入</strong></p>
+<pre><code class="language-text">4
+4 1 7 2
+</code></pre>
+<p><strong>示例输出</strong></p>
+<pre><code class="language-text">24
+</code></pre>
+<p><strong>完整代码（C++17）</strong></p>
+<pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;queue&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;functional&gt;</span></span>
+<span class="hljs-keyword">using</span> <span class="hljs-keyword">namespace</span> std;
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">int</span> n;
+    cin &gt;&gt; n;
+    priority_queue&lt;<span class="hljs-type">int</span>, vector&lt;<span class="hljs-type">int</span>&gt;, greater&lt;&gt;&gt; items;
+
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; n; i++) {
+        <span class="hljs-type">int</span> it;
+        cin &gt;&gt; it;
+        items.<span class="hljs-built_in">push</span>(it);
+    }
+
+    <span class="hljs-type">int</span> sum = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">while</span> (items.<span class="hljs-built_in">size</span>() &gt;= <span class="hljs-number">2</span>) {
+        <span class="hljs-type">int</span> less1 = items.<span class="hljs-built_in">top</span>();
+        items.<span class="hljs-built_in">pop</span>();
+        <span class="hljs-type">int</span> less2 = items.<span class="hljs-built_in">top</span>();
+        items.<span class="hljs-built_in">pop</span>();
+
+        sum += less1 + less2;
+        items.<span class="hljs-built_in">push</span>(less1 + less2);
+    }
+
+    cout &lt;&lt; sum;
+}
+</code></pre>
+<p><code>top()</code> 只查看堆顶，耗时 <code>O(1)</code>。第一次取值后要先 <code>pop()</code>，否则第二次仍会读到同一个元素。<code>push()</code> 和 <code>pop()</code> 调整堆的时间都是 <code>O(log n)</code>。每轮取出两个、放回一个，<code>n</code> 堆共合并 <code>n - 1</code> 次，总时间为 <code>O(n log n)</code>，额外空间为 <code>O(n)</code>。</p>
+<p>如果合并后的重量或累计开销可能超过 <code>int</code> 范围，堆里的元素、取出的两个数和 <code>sum</code> 都要用 <code>long long</code>。</p>
     </article>
     <div class="article-end"><a class="back-link" href="../index.html#writing">← 返回文章列表</a></div>
   </main>
