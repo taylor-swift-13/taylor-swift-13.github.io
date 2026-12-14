@@ -273,6 +273,115 @@ hello
     <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (flag == <span class="hljs-number">-1</span>) cout &lt;&lt; <span class="hljs-string">&quot;&lt;&quot;</span>;
 }
 </code></pre>
+<h2>括号匹配与栈</h2>
+<p>每行输入一个长度不超过 100 的字符串，只含英文字母和圆括号。先输出原串，再在下一行用 <code>$</code> 标出未匹配的左括号，用 <code>?</code> 标出未匹配的右括号，其余位置填空格。</p>
+<p><strong>样例输入</strong></p>
+<pre><code class="language-text">((ABCD(x)
+)(rttyy())sss)(
+</code></pre>
+<p><strong>样例输出</strong></p>
+<pre><code class="language-text">((ABCD(x)
+$$
+)(rttyy())sss)(
+?            ?$
+</code></pre>
+<h3>栈的特点是后进先出</h3>
+<p><strong>口诀</strong> 左括号入栈，右括号看栈顶。能配就弹，配不了就留。</p>
+<p>看第一组 <code>((ABCD(x)</code>。下标从 0 开始，三个左括号依次出现在 0、1、6。读到下标 8 的右括号时，最后入栈的 6 离它最近，正好在栈顶。</p>
+<table>
+<thead>
+<tr>
+<th>读到的字符</th>
+<th>操作</th>
+<th>栈内下标（栈底 → 栈顶）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>(</code>，下标 0</td>
+<td>入栈</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>(</code>，下标 1</td>
+<td>入栈</td>
+<td>0、1</td>
+</tr>
+<tr>
+<td><code>(</code>，下标 6</td>
+<td>入栈</td>
+<td>0、1、6</td>
+</tr>
+<tr>
+<td><code>)</code>，下标 8</td>
+<td>弹出 6</td>
+<td>0、1</td>
+</tr>
+</tbody>
+</table>
+<p>字母直接跳过。最后栈里剩下 0 和 1，所以第二行开头是 <code>$$</code>，后面补 7 个空格。</p>
+<h3>C++ 的四个栈操作</h3>
+<p><strong>口诀</strong> <code>push</code> 放，<code>top</code> 看，<code>pop</code> 删，<code>empty</code> 判空。</p>
+<p><code>stack&lt;item&gt; its</code> 里每个元素保存括号 <code>c</code> 和原下标 <code>idx</code>。遇到右括号时，先用 <code>!its.empty()</code> 确认栈里有元素，再用 <code>its.top().c</code> 看栈顶。这里的 <code>&amp;&amp;</code> 会短路，栈空时就跳过后面的检查。</p>
+<p>第二组开头的 <code>)</code> 没有左括号可配，代码把它也压入栈中。后面的 <code>(</code> 只能和它右边的 <code>)</code> 配对，所以开头的 <code>)</code> 会一直留在栈底。这也解释了为什么栈非空时还要判断栈顶是不是 <code>(</code>。</p>
+<h3>怎样把标记对齐</h3>
+<p><strong>口诀</strong> 先取栈顶再弹出，按原下标排好再标记。</p>
+<p><code>pop()</code> 只删除栈顶元素。为了保留它的内容，先用 <code>last.push_back(its.top())</code> 保存，再调用 <code>its.pop()</code>。第二组依次弹出下标 14、13、0，按 <code>idx</code> 升序排好后是 0、13、14，对应 <code>?</code>、<code>?</code>、<code>$</code>。</p>
+<p>输出时，<code>i</code> 扫描原串，<code>j</code> 指向下一个待标记的括号。下标相等就写标记并让 <code>j</code> 前进，否则写一个空格。</p>
+<p><strong>原代码</strong></p>
+<pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;stack&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;algorithm&gt;</span></span>
+
+<span class="hljs-keyword">using</span> <span class="hljs-keyword">namespace</span> std;
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">item</span> {
+    <span class="hljs-type">char</span> c;
+    <span class="hljs-type">int</span> idx;
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    string s;
+    <span class="hljs-keyword">while</span> (cin &gt;&gt; s) {
+        stack&lt;item&gt; its;
+
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; s.<span class="hljs-built_in">size</span>(); i++) {
+            <span class="hljs-type">char</span> c = s[i];
+            item it{c, i};
+            <span class="hljs-keyword">if</span> (c == <span class="hljs-string">&#x27;(&#x27;</span>) its.<span class="hljs-built_in">push</span>(it);
+            <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (c == <span class="hljs-string">&#x27;)&#x27;</span> &amp;&amp; !its.<span class="hljs-built_in">empty</span>() &amp;&amp; its.<span class="hljs-built_in">top</span>().c == <span class="hljs-string">&#x27;(&#x27;</span>) its.<span class="hljs-built_in">pop</span>();
+            <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (c == <span class="hljs-string">&#x27;)&#x27;</span>) its.<span class="hljs-built_in">push</span>(it);
+        }
+
+        vector&lt;item&gt; last;
+        <span class="hljs-keyword">while</span> (!its.<span class="hljs-built_in">empty</span>()) {
+            last.<span class="hljs-built_in">push_back</span>(its.<span class="hljs-built_in">top</span>());
+            its.<span class="hljs-built_in">pop</span>();
+        }
+
+        <span class="hljs-built_in">sort</span>(last.<span class="hljs-built_in">begin</span>(), last.<span class="hljs-built_in">end</span>(), [](<span class="hljs-type">const</span> item i1, <span class="hljs-type">const</span> item i2) {
+            <span class="hljs-keyword">return</span> i1.idx &lt; i2.idx;
+        });
+
+        <span class="hljs-type">int</span> j = <span class="hljs-number">0</span>;
+        string out = <span class="hljs-string">&quot;&quot;</span>;
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; s.<span class="hljs-built_in">size</span>(); i++) {
+            <span class="hljs-keyword">if</span> (j &lt; last.<span class="hljs-built_in">size</span>() &amp;&amp; last[j].idx == i) {
+                <span class="hljs-keyword">if</span> (last[j].c == <span class="hljs-string">&#x27;(&#x27;</span>) out += <span class="hljs-string">&quot;$&quot;</span>;
+                <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (last[j].c == <span class="hljs-string">&#x27;)&#x27;</span>) out += <span class="hljs-string">&quot;?&quot;</span>;
+                j++;
+            } <span class="hljs-keyword">else</span> {
+                out += <span class="hljs-string">&quot; &quot;</span>;
+            }
+        }
+
+        cout &lt;&lt; s &lt;&lt; endl;
+        cout &lt;&lt; out &lt;&lt; endl;
+    }
+}
+</code></pre>
     </article>
     <div class="article-end"><a class="back-link" href="../index.html#writing">← 返回文章列表</a></div>
   </main>

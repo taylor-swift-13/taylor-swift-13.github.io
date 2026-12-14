@@ -303,3 +303,111 @@ int main() {
     else if (flag == -1) cout << "<";
 }
 ```
+
+## 括号匹配与栈
+
+每行输入一个长度不超过 100 的字符串，只含英文字母和圆括号。先输出原串，再在下一行用 `$` 标出未匹配的左括号，用 `?` 标出未匹配的右括号，其余位置填空格。
+
+**样例输入**
+
+```text
+((ABCD(x)
+)(rttyy())sss)(
+```
+
+**样例输出**
+
+```text
+((ABCD(x)
+$$
+)(rttyy())sss)(
+?            ?$
+```
+
+### 栈的特点是后进先出
+
+**口诀** 左括号入栈，右括号看栈顶。能配就弹，配不了就留。
+
+看第一组 `((ABCD(x)`。下标从 0 开始，三个左括号依次出现在 0、1、6。读到下标 8 的右括号时，最后入栈的 6 离它最近，正好在栈顶。
+
+| 读到的字符 | 操作 | 栈内下标（栈底 → 栈顶） |
+| --- | --- | --- |
+| `(`，下标 0 | 入栈 | 0 |
+| `(`，下标 1 | 入栈 | 0、1 |
+| `(`，下标 6 | 入栈 | 0、1、6 |
+| `)`，下标 8 | 弹出 6 | 0、1 |
+
+字母直接跳过。最后栈里剩下 0 和 1，所以第二行开头是 `$$`，后面补 7 个空格。
+
+### C++ 的四个栈操作
+
+**口诀** `push` 放，`top` 看，`pop` 删，`empty` 判空。
+
+`stack<item> its` 里每个元素保存括号 `c` 和原下标 `idx`。遇到右括号时，先用 `!its.empty()` 确认栈里有元素，再用 `its.top().c` 看栈顶。这里的 `&&` 会短路，栈空时就跳过后面的检查。
+
+第二组开头的 `)` 没有左括号可配，代码把它也压入栈中。后面的 `(` 只能和它右边的 `)` 配对，所以开头的 `)` 会一直留在栈底。这也解释了为什么栈非空时还要判断栈顶是不是 `(`。
+
+### 怎样把标记对齐
+
+**口诀** 先取栈顶再弹出，按原下标排好再标记。
+
+`pop()` 只删除栈顶元素。为了保留它的内容，先用 `last.push_back(its.top())` 保存，再调用 `its.pop()`。第二组依次弹出下标 14、13、0，按 `idx` 升序排好后是 0、13、14，对应 `?`、`?`、`$`。
+
+输出时，`i` 扫描原串，`j` 指向下一个待标记的括号。下标相等就写标记并让 `j` 前进，否则写一个空格。
+
+**原代码**
+
+```cpp
+#include <vector>
+#include <string>
+#include <iostream>
+#include <stack>
+#include <algorithm>
+
+using namespace std;
+
+struct item {
+    char c;
+    int idx;
+};
+
+int main() {
+    string s;
+    while (cin >> s) {
+        stack<item> its;
+
+        for (int i = 0; i < s.size(); i++) {
+            char c = s[i];
+            item it{c, i};
+            if (c == '(') its.push(it);
+            else if (c == ')' && !its.empty() && its.top().c == '(') its.pop();
+            else if (c == ')') its.push(it);
+        }
+
+        vector<item> last;
+        while (!its.empty()) {
+            last.push_back(its.top());
+            its.pop();
+        }
+
+        sort(last.begin(), last.end(), [](const item i1, const item i2) {
+            return i1.idx < i2.idx;
+        });
+
+        int j = 0;
+        string out = "";
+        for (int i = 0; i < s.size(); i++) {
+            if (j < last.size() && last[j].idx == i) {
+                if (last[j].c == '(') out += "$";
+                else if (last[j].c == ')') out += "?";
+                j++;
+            } else {
+                out += " ";
+            }
+        }
+
+        cout << s << endl;
+        cout << out << endl;
+    }
+}
+```
