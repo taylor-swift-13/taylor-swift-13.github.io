@@ -88,7 +88,13 @@ item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</
     items.<span class="hljs-built_in">push_back</span>(kv.second);
 }
 </code></pre>
-<p><code>std::map</code> 和 <code>std::unordered_map</code> 都能这样遍历。本题把每个 IP 对应的统计结果复制到 <code>vector</code> 里排序。</p>
+<p>C++17 也可以用结构化绑定 <code>[k, v]</code>。<code>k</code> 对应 <code>kv.first</code>，是 IP 地址。<code>v</code> 对应 <code>kv.second</code>，是该 IP 的统计结果。</p>
+<pre><code class="language-cpp">std::vector&lt;item&gt; items;
+<span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; [k, v] : m) {
+    items.<span class="hljs-built_in">push_back</span>(v);
+}
+</code></pre>
+<p><code>std::map</code> 和 <code>std::unordered_map</code> 都支持这两种写法。本题把每个 IP 对应的统计结果复制到 <code>vector</code> 里排序。</p>
 <h3>用 lambda 排序</h3>
 <p><strong>口诀</strong> 返回 <code>true</code>，<code>a</code> 就排在 <code>b</code> 前。大值在前用 <code>a &gt; b</code>，是降序。小值在前用 <code>a &lt; b</code>，是升序。当前项打平，再比下一项。</p>
 <pre><code class="language-cpp">std::<span class="hljs-built_in">sort</span>(items.<span class="hljs-built_in">begin</span>(), items.<span class="hljs-built_in">end</span>(), [](<span class="hljs-type">const</span> item&amp; a, <span class="hljs-type">const</span> item&amp; b) -&gt; <span class="hljs-type">bool</span> {

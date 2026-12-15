@@ -69,7 +69,16 @@ for (const auto& kv : m) {
 }
 ```
 
-`std::map` 和 `std::unordered_map` 都能这样遍历。本题把每个 IP 对应的统计结果复制到 `vector` 里排序。
+C++17 也可以用结构化绑定 `[k, v]`。`k` 对应 `kv.first`，是 IP 地址。`v` 对应 `kv.second`，是该 IP 的统计结果。
+
+```cpp
+std::vector<item> items;
+for (const auto& [k, v] : m) {
+    items.push_back(v);
+}
+```
+
+`std::map` 和 `std::unordered_map` 都支持这两种写法。本题把每个 IP 对应的统计结果复制到 `vector` 里排序。
 
 ### 用 lambda 排序
 
