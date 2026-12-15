@@ -124,7 +124,7 @@ function articleHtml(article) {
     });
     body = `<nav class="problem-index" id="problems" aria-label="题目目录">
 <strong>题目目录</strong>
-<ol>${links.join('\n')}</ol>
+<ul>${links.join('\n')}</ul>
 </nav>
 ${body}`;
   }
@@ -228,7 +228,7 @@ ${body}`;
     : article.slug === 'cpp-algorithm-notes'
     ? `\n  <style>
     .problem-index { display: block; }
-    .problem-index ol { padding-left: 1.5em; margin: 8px 0 0; }
+    .problem-index ul { list-style: none; padding-left: 0; margin: 8px 0 0; }
     .problem-index a { font-size: 16px; }
     .prose h2, .problem-index { scroll-margin-top: 24px; }
     .prose .index-link { font: 13px system-ui, sans-serif; white-space: nowrap; color: var(--muted); border: 0; }
