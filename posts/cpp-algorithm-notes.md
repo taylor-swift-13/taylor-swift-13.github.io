@@ -557,6 +557,10 @@ int main() {
 
 如果只把参数改成 `vector<item>& path`，所有递归就会共用同一个向量。清空访问标记不会删除向量里的坐标，死路也会混进下一条路径。要用引用，就得在上面两处清零时分别补上 `path.pop_back()`，终点处先保存路径再弹出坐标。
 
+判断是否需要弹出，只看这一层有没有执行过 `path.push_back(it)`。越界、撞墙或重复访问时，函数在入栈前就返回，不能弹出上一层的坐标。`paths.push_back(path)` 会复制当前路径，所以到达终点后可以放心回退。
+
+用上面的迷宫实测，只改成引用会输出 17 个坐标。两处都补上 `pop_back()` 后，输出的 9 个坐标与按值传递时完全一致。
+
 **完整代码（C++17）**
 
 ```cpp
@@ -618,3 +622,118 @@ int main() {
 ```
 
 DFS 第一次到达终点时走了 12 步。代码把所有不重复经过格子的可行路径存入 `paths`，按坐标个数升序排序后取 `paths[0]`。样例中最短路径有 9 个坐标，走了 8 步。
+
+## 同一道迷宫题，用 BFS 找最短路
+
+每走一格都花一步。队列先进先出，先处理离起点 1 步的格子，再处理 2 步、3 步的格子。第一次发现终点时，已经找到了最短路。上面的样例只需走 8 步。
+
+### 用 `parent` 记住从哪里来
+
+**口诀** 队列存坐标，每格记前驱。找到终点，再拼整条路。
+
+从 `(x, y)` 第一次走到 `(nx, ny)`，就记录 `parent[nx][ny] = {x, y}`。例如 `parent[4][4] = {3, 4}`，表示到达终点的上一步在 `(3, 4)`。
+
+如果每个格子只入队一次，随队保存完整路径会反复复制公共前缀。若把到达同一格的不同走法也全部保留，路径数还可能指数增长。这道题只要一条最短路，每格保存一个前驱就够了。
+
+### 为什么在入队时标记？
+
+**口诀** 先判重，再标记，记下前驱才入队。
+
+```cpp
+if (visit[nx][ny] == 1 || m[nx][ny] == 1) continue;
+visit[nx][ny] = 1;
+parent[nx][ny] = {x, y};
+q.push({nx, ny});
+```
+
+假设左上角四格都能走。从 `(0, 0)` 出发，按代码的方向顺序，`(1, 0)` 和 `(0, 1)` 先后入队。它们都能走到 `(1, 1)`。
+
+- 处理 `(1, 0)` 时，发现 `(1, 1)`，把它的前驱记为 `(1, 0)`，并标记入队。
+- 处理 `(0, 1)` 时，`(1, 1)` 还没出队。若等到出队才标记，它会再次入队，第一次写下的前驱也会被覆盖。
+
+这个例子中两条路一样短，但重复入队多做了工作。若想等到出队时才判重，队列还要携带候选前驱，首次出队时才能确定并保存它。这版队列只存坐标，在入队时一次记好最简单。
+
+前面的 DFS 用 `visit` 表示当前路径经过的格子，递归返回时要清零。这里的 BFS 用它表示已经发现的格子，出队后仍保留标记。
+
+### 从终点倒推，别漏掉起点
+
+**口诀** 沿着前驱往回走，补上起点，倒序输出。
+
+样例中从 `(4, 4)` 依次退到 `(3, 4)`、`(2, 4)`，最后从 `(1, 0)` 退到 `(0, 0)`。只要有一个坐标还没归零，`px != 0 || py != 0` 就成立。到达起点时循环刚好结束，必须再执行一次 `path.push_back({0, 0})`。
+
+代码先用 `cx`、`cy` 保存当前坐标，保证更新 `px` 和 `py` 时查的是同一个格子的前驱。
+
+**完整代码（C++17）**
+
+```cpp
+#include <iostream>
+#include <vector>
+#include <queue>
+using namespace std;
+
+struct item {
+    int x;
+    int y;
+};
+
+int main() {
+    vector<vector<int>> m(5, vector<int>(5));
+    vector<vector<int>> visit(5, vector<int>(5));
+    vector<vector<item>> parent(5, vector<item>(5, {-1, -1}));
+    for (int i = 0; i < 5; i++) {
+        for (int j = 0; j < 5; j++) {
+            cin >> m[i][j];
+        }
+    }
+
+    queue<item> q;
+    int dx[4] = {1, 0, -1, 0};
+    int dy[4] = {0, 1, 0, -1};
+    if (m[0][0] == 0) {
+        q.push({0, 0});
+        visit[0][0] = 1;
+    }
+    int found = 0;
+
+    while (!q.empty()) {
+        item cur = q.front();
+        q.pop();
+        int x = cur.x;
+        int y = cur.y;
+
+        for (int i = 0; i < 4; i++) {
+            int nx = x + dx[i];
+            int ny = y + dy[i];
+            if (nx < 0 || ny < 0 || nx >= 5 || ny >= 5) continue;
+            if (visit[nx][ny] == 1 || m[nx][ny] == 1) continue;
+
+            visit[nx][ny] = 1;
+            parent[nx][ny] = {x, y};
+            q.push({nx, ny});
+            if (nx == 4 && ny == 4) {
+                found = 1;
+                break;
+            }
+        }
+        if (found == 1) break;
+    }
+
+    vector<item> path;
+    if (found == 1) {
+        int px = 4;
+        int py = 4;
+        while (px != 0 || py != 0) {
+            int cx = px;
+            int cy = py;
+            path.push_back({cx, cy});
+            px = parent[cx][cy].x;
+            py = parent[cx][cy].y;
+        }
+        path.push_back({0, 0});
+
+        for (int i = path.size() - 1; i >= 0; i--) {
+            cout << "(" << path[i].x << ", " << path[i].y << ")" << endl;
+        }
+    }
+}
+```

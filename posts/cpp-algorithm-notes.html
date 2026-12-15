@@ -542,6 +542,8 @@ $$
 <p>看样例中的另一个岔路口 <code>(2, 0)</code>。先向下走到 <code>(4, 2)</code> 是死路。退回 <code>(2, 0)</code> 再向右走时，路径里应该只剩 <code>(0, 0) → (1, 0) → (2, 0)</code>。</p>
 <p><code>vector&lt;item&gt; path</code> 按值传递，每层递归拿到一份副本。向下走时追加的坐标只存在于子调用的副本里，返回后上一层的路径仍停在岔路口。</p>
 <p>如果只把参数改成 <code>vector&lt;item&gt;&amp; path</code>，所有递归就会共用同一个向量。清空访问标记不会删除向量里的坐标，死路也会混进下一条路径。要用引用，就得在上面两处清零时分别补上 <code>path.pop_back()</code>，终点处先保存路径再弹出坐标。</p>
+<p>判断是否需要弹出，只看这一层有没有执行过 <code>path.push_back(it)</code>。越界、撞墙或重复访问时，函数在入栈前就返回，不能弹出上一层的坐标。<code>paths.push_back(path)</code> 会复制当前路径，所以到达终点后可以放心回退。</p>
+<p>用上面的迷宫实测，只改成引用会输出 17 个坐标。两处都补上 <code>pop_back()</code> 后，输出的 9 个坐标与按值传递时完全一致。</p>
 <p><strong>完整代码（C++17）</strong></p>
 <pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
@@ -600,6 +602,102 @@ vector&lt;vector&lt;item&gt;&gt; paths;
 }
 </code></pre>
 <p>DFS 第一次到达终点时走了 12 步。代码把所有不重复经过格子的可行路径存入 <code>paths</code>，按坐标个数升序排序后取 <code>paths[0]</code>。样例中最短路径有 9 个坐标，走了 8 步。</p>
+<h2>同一道迷宫题，用 BFS 找最短路</h2>
+<p>每走一格都花一步。队列先进先出，先处理离起点 1 步的格子，再处理 2 步、3 步的格子。第一次发现终点时，已经找到了最短路。上面的样例只需走 8 步。</p>
+<h3>用 <code>parent</code> 记住从哪里来</h3>
+<p><strong>口诀</strong> 队列存坐标，每格记前驱。找到终点，再拼整条路。</p>
+<p>从 <code>(x, y)</code> 第一次走到 <code>(nx, ny)</code>，就记录 <code>parent[nx][ny] = {x, y}</code>。例如 <code>parent[4][4] = {3, 4}</code>，表示到达终点的上一步在 <code>(3, 4)</code>。</p>
+<p>如果每个格子只入队一次，随队保存完整路径会反复复制公共前缀。若把到达同一格的不同走法也全部保留，路径数还可能指数增长。这道题只要一条最短路，每格保存一个前驱就够了。</p>
+<h3>为什么在入队时标记？</h3>
+<p><strong>口诀</strong> 先判重，再标记，记下前驱才入队。</p>
+<pre><code class="language-cpp"><span class="hljs-keyword">if</span> (visit[nx][ny] == <span class="hljs-number">1</span> || m[nx][ny] == <span class="hljs-number">1</span>) <span class="hljs-keyword">continue</span>;
+visit[nx][ny] = <span class="hljs-number">1</span>;
+parent[nx][ny] = {x, y};
+q.<span class="hljs-built_in">push</span>({nx, ny});
+</code></pre>
+<p>假设左上角四格都能走。从 <code>(0, 0)</code> 出发，按代码的方向顺序，<code>(1, 0)</code> 和 <code>(0, 1)</code> 先后入队。它们都能走到 <code>(1, 1)</code>。</p>
+<ul>
+<li>处理 <code>(1, 0)</code> 时，发现 <code>(1, 1)</code>，把它的前驱记为 <code>(1, 0)</code>，并标记入队。</li>
+<li>处理 <code>(0, 1)</code> 时，<code>(1, 1)</code> 还没出队。若等到出队才标记，它会再次入队，第一次写下的前驱也会被覆盖。</li>
+</ul>
+<p>这个例子中两条路一样短，但重复入队多做了工作。若想等到出队时才判重，队列还要携带候选前驱，首次出队时才能确定并保存它。这版队列只存坐标，在入队时一次记好最简单。</p>
+<p>前面的 DFS 用 <code>visit</code> 表示当前路径经过的格子，递归返回时要清零。这里的 BFS 用它表示已经发现的格子，出队后仍保留标记。</p>
+<h3>从终点倒推，别漏掉起点</h3>
+<p><strong>口诀</strong> 沿着前驱往回走，补上起点，倒序输出。</p>
+<p>样例中从 <code>(4, 4)</code> 依次退到 <code>(3, 4)</code>、<code>(2, 4)</code>，最后从 <code>(1, 0)</code> 退到 <code>(0, 0)</code>。只要有一个坐标还没归零，<code>px != 0 || py != 0</code> 就成立。到达起点时循环刚好结束，必须再执行一次 <code>path.push_back({0, 0})</code>。</p>
+<p>代码先用 <code>cx</code>、<code>cy</code> 保存当前坐标，保证更新 <code>px</code> 和 <code>py</code> 时查的是同一个格子的前驱。</p>
+<p><strong>完整代码（C++17）</strong></p>
+<pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
+<span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;queue&gt;</span></span>
+<span class="hljs-keyword">using</span> <span class="hljs-keyword">namespace</span> std;
+
+<span class="hljs-keyword">struct</span> <span class="hljs-title class_">item</span> {
+    <span class="hljs-type">int</span> x;
+    <span class="hljs-type">int</span> y;
+};
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    vector&lt;vector&lt;<span class="hljs-type">int</span>&gt;&gt; <span class="hljs-built_in">m</span>(<span class="hljs-number">5</span>, <span class="hljs-built_in">vector</span>&lt;<span class="hljs-type">int</span>&gt;(<span class="hljs-number">5</span>));
+    vector&lt;vector&lt;<span class="hljs-type">int</span>&gt;&gt; <span class="hljs-built_in">visit</span>(<span class="hljs-number">5</span>, <span class="hljs-built_in">vector</span>&lt;<span class="hljs-type">int</span>&gt;(<span class="hljs-number">5</span>));
+    vector&lt;vector&lt;item&gt;&gt; <span class="hljs-built_in">parent</span>(<span class="hljs-number">5</span>, <span class="hljs-built_in">vector</span>&lt;item&gt;(<span class="hljs-number">5</span>, {<span class="hljs-number">-1</span>, <span class="hljs-number">-1</span>}));
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">5</span>; i++) {
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> j = <span class="hljs-number">0</span>; j &lt; <span class="hljs-number">5</span>; j++) {
+            cin &gt;&gt; m[i][j];
+        }
+    }
+
+    queue&lt;item&gt; q;
+    <span class="hljs-type">int</span> dx[<span class="hljs-number">4</span>] = {<span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">-1</span>, <span class="hljs-number">0</span>};
+    <span class="hljs-type">int</span> dy[<span class="hljs-number">4</span>] = {<span class="hljs-number">0</span>, <span class="hljs-number">1</span>, <span class="hljs-number">0</span>, <span class="hljs-number">-1</span>};
+    <span class="hljs-keyword">if</span> (m[<span class="hljs-number">0</span>][<span class="hljs-number">0</span>] == <span class="hljs-number">0</span>) {
+        q.<span class="hljs-built_in">push</span>({<span class="hljs-number">0</span>, <span class="hljs-number">0</span>});
+        visit[<span class="hljs-number">0</span>][<span class="hljs-number">0</span>] = <span class="hljs-number">1</span>;
+    }
+    <span class="hljs-type">int</span> found = <span class="hljs-number">0</span>;
+
+    <span class="hljs-keyword">while</span> (!q.<span class="hljs-built_in">empty</span>()) {
+        item cur = q.<span class="hljs-built_in">front</span>();
+        q.<span class="hljs-built_in">pop</span>();
+        <span class="hljs-type">int</span> x = cur.x;
+        <span class="hljs-type">int</span> y = cur.y;
+
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = <span class="hljs-number">0</span>; i &lt; <span class="hljs-number">4</span>; i++) {
+            <span class="hljs-type">int</span> nx = x + dx[i];
+            <span class="hljs-type">int</span> ny = y + dy[i];
+            <span class="hljs-keyword">if</span> (nx &lt; <span class="hljs-number">0</span> || ny &lt; <span class="hljs-number">0</span> || nx &gt;= <span class="hljs-number">5</span> || ny &gt;= <span class="hljs-number">5</span>) <span class="hljs-keyword">continue</span>;
+            <span class="hljs-keyword">if</span> (visit[nx][ny] == <span class="hljs-number">1</span> || m[nx][ny] == <span class="hljs-number">1</span>) <span class="hljs-keyword">continue</span>;
+
+            visit[nx][ny] = <span class="hljs-number">1</span>;
+            parent[nx][ny] = {x, y};
+            q.<span class="hljs-built_in">push</span>({nx, ny});
+            <span class="hljs-keyword">if</span> (nx == <span class="hljs-number">4</span> &amp;&amp; ny == <span class="hljs-number">4</span>) {
+                found = <span class="hljs-number">1</span>;
+                <span class="hljs-keyword">break</span>;
+            }
+        }
+        <span class="hljs-keyword">if</span> (found == <span class="hljs-number">1</span>) <span class="hljs-keyword">break</span>;
+    }
+
+    vector&lt;item&gt; path;
+    <span class="hljs-keyword">if</span> (found == <span class="hljs-number">1</span>) {
+        <span class="hljs-type">int</span> px = <span class="hljs-number">4</span>;
+        <span class="hljs-type">int</span> py = <span class="hljs-number">4</span>;
+        <span class="hljs-keyword">while</span> (px != <span class="hljs-number">0</span> || py != <span class="hljs-number">0</span>) {
+            <span class="hljs-type">int</span> cx = px;
+            <span class="hljs-type">int</span> cy = py;
+            path.<span class="hljs-built_in">push_back</span>({cx, cy});
+            px = parent[cx][cy].x;
+            py = parent[cx][cy].y;
+        }
+        path.<span class="hljs-built_in">push_back</span>({<span class="hljs-number">0</span>, <span class="hljs-number">0</span>});
+
+        <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = path.<span class="hljs-built_in">size</span>() - <span class="hljs-number">1</span>; i &gt;= <span class="hljs-number">0</span>; i--) {
+            cout &lt;&lt; <span class="hljs-string">&quot;(&quot;</span> &lt;&lt; path[i].x &lt;&lt; <span class="hljs-string">&quot;, &quot;</span> &lt;&lt; path[i].y &lt;&lt; <span class="hljs-string">&quot;)&quot;</span> &lt;&lt; endl;
+        }
+    }
+}
+</code></pre>
     </article>
     <div class="article-end"><a class="back-link" href="../index.html#writing">← 返回文章列表</a></div>
   </main>
