@@ -498,3 +498,123 @@ int main() {
 `top()` 只查看堆顶，耗时 `O(1)`。第一次取值后要先 `pop()`，否则第二次仍会读到同一个元素。`push()` 和 `pop()` 调整堆的时间都是 `O(log n)`。每轮取出两个、放回一个，`n` 堆共合并 `n - 1` 次，总时间为 `O(n log n)`，额外空间为 `O(n)`。
 
 如果合并后的重量或累计开销可能超过 `int` 范围，堆里的元素、取出的两个数和 `sum` 都要用 `long long`。
+
+## 4127 迷宫问题与 DFS 回溯
+
+输入一个 `5 × 5` 的迷宫，`1` 是墙，`0` 是路。每步只能上、下、左、右移动一格。输出从左上角 `(0, 0)` 到右下角 `(4, 4)` 的最短路径，每行一个坐标。题目保证最短路径唯一。[OpenJudge 4127 原题](http://bailian.openjudge.cn/practice/4127/)
+
+**样例输入**
+
+```text
+0 1 0 0 0
+0 1 0 1 0
+0 0 0 0 0
+0 1 1 1 0
+0 0 0 1 0
+```
+
+**样例输出**
+
+```text
+(0, 0)
+(1, 0)
+(2, 0)
+(2, 1)
+(2, 2)
+(2, 3)
+(2, 4)
+(3, 4)
+(4, 4)
+```
+
+### 为什么有两处 `visit[x][y] = 0`？
+
+**口诀** 进格标 1，离格清 0。到终点要清，四个方向试完也要清。
+
+`visit[x][y] == 1` 表示当前路径已经经过这个格子。沿这条路继续走时，再踏进同一个格子就会绕圈。退回上一层时，其他分支还可以走这里。
+
+按代码里下、上、右、左的顺序，走到 `(2, 2)` 时，下方是墙，程序会先向上绕行，再回来向右走。
+
+| 从 (2, 2) 出发 | 接下来走过的格子 | 从起点算起 |
+| --- | --- | --- |
+| 先向上 | (1, 2) → (0, 2) → (0, 3) → (0, 4) → (1, 4) → (2, 4) → (3, 4) → (4, 4) | 12 步 |
+| 再向右 | (2, 3) → (2, 4) → (3, 4) → (4, 4) | 8 步 |
+
+两条路都经过 `(2, 4)`、`(3, 4)` 和终点。第一条路走完后，怎样让第二条路也能通过？
+
+- **终点处清零。** 保存路径后马上 `return`，执行不到函数末尾的清零语句。漏掉这一处，第二条路走到 `(4, 4)` 时就会被拦住。
+- **四次递归后清零。** 从第一条路逐层退回时，`(3, 4)`、`(2, 4)` 等格子也要解除标记。漏掉这一处，第二条路走到 `(2, 4)` 就会被拦住。
+
+这两行对应两个返回位置。每次把格子标为 `1` 后，离开这一层时只会执行其中一行。
+
+### 为什么这版代码里的 `path` 要按值传？
+
+**口诀** 按值传，各走各的路。按引用传，进来 `push_back`，出去 `pop_back`。
+
+看样例中的另一个岔路口 `(2, 0)`。先向下走到 `(4, 2)` 是死路。退回 `(2, 0)` 再向右走时，路径里应该只剩 `(0, 0) → (1, 0) → (2, 0)`。
+
+`vector<item> path` 按值传递，每层递归拿到一份副本。向下走时追加的坐标只存在于子调用的副本里，返回后上一层的路径仍停在岔路口。
+
+如果只把参数改成 `vector<item>& path`，所有递归就会共用同一个向量。清空访问标记不会删除向量里的坐标，死路也会混进下一条路径。要用引用，就得在上面两处清零时分别补上 `path.pop_back()`，终点处先保存路径再弹出坐标。
+
+**完整代码（C++17）**
+
+```cpp
+#include <iostream>
+#include <vector>
+#include <string>
+#include <algorithm>
+using namespace std;
+
+struct item {
+    int x;
+    int y;
+};
+
+vector<vector<item>> paths;
+
+void dfs(const vector<vector<int>>& m, vector<vector<int>>& visit,
+         vector<item> path, int x, int y) {
+    if (x < 0 || y < 0 || x >= 5 || y >= 5) return;
+    if (visit[x][y] || m[x][y]) return;
+
+    item it{x, y};
+    path.push_back(it);
+    visit[x][y] = 1;
+
+    if (x == 4 && y == 4) {
+        paths.push_back(path);
+        visit[x][y] = 0;  // 终点提前返回
+        return;
+    }
+
+    dfs(m, visit, path, x + 1, y);
+    dfs(m, visit, path, x - 1, y);
+    dfs(m, visit, path, x, y + 1);
+    dfs(m, visit, path, x, y - 1);
+
+    visit[x][y] = 0;  // 四个方向都试完了
+}
+
+int main() {
+    vector<vector<int>> m(5, vector<int>(5));
+    vector<vector<int>> visit(5, vector<int>(5));
+    for (int i = 0; i < 5; i++) {
+        for (int j = 0; j < 5; j++) {
+            cin >> m[i][j];
+        }
+    }
+
+    vector<item> path;
+    dfs(m, visit, path, 0, 0);
+    sort(paths.begin(), paths.end(), [](vector<item> v1, vector<item> v2) {
+        return v1.size() < v2.size();
+    });
+
+    for (int i = 0; i < paths[0].size(); i++) {
+        cout << "(" << paths[0][i].x << ", " << paths[0][i].y << ")" << endl;
+    }
+}
+```
+
+DFS 第一次到达终点时走了 12 步。代码把所有不重复经过格子的可行路径存入 `paths`，按坐标个数升序排序后取 `paths[0]`。样例中最短路径有 9 个坐标，走了 8 步。
