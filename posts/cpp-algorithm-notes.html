@@ -7,6 +7,11 @@
   <title>cpp 算法题笔记 — Notes</title>
   <link rel="stylesheet" href="../css/style.css?v=9b12321a426f">
   <style>
+    .problem-index { display: block; }
+    .problem-index ol { padding-left: 1.5em; margin: 8px 0 0; }
+    .problem-index a { font-size: 16px; }
+    .prose h2, .problem-index { scroll-margin-top: 24px; }
+    .prose .index-link { font: 13px system-ui, sans-serif; white-space: nowrap; color: var(--muted); border: 0; }
     .prose h3, .prose h3 + p { color: var(--accent); }
     .language-cpp .hljs-keyword,
     .language-cpp .hljs-meta { color: #7b2d76; }
@@ -40,19 +45,27 @@
       <p class="article-date">发布于 <time datetime="2026-12-10">2026-12-10</time></p>
     </header>
     <article class="prose">
-<h2>题目描述</h2>
+<nav class="problem-index" id="problems" aria-label="题目目录">
+<strong>题目目录</strong>
+<ol><li><a href="#IP-访问日志统计与排序">IP 访问日志统计与排序</a></li>
+<li><a href="#2887-能被-3、5、7-整除的数">2887 能被 3、5、7 整除的数</a></li>
+<li><a href="#忽略大小写的字符串比较">忽略大小写的字符串比较</a></li>
+<li><a href="#括号匹配与栈">括号匹配与栈</a></li>
+<li><a href="#堆与优先队列求最小合并开销">堆与优先队列求最小合并开销</a></li>
+<li><a href="#4127-迷宫问题与-DFS-回溯">4127 迷宫问题与 DFS 回溯</a></li>
+<li><a href="#4127-迷宫问题与-BFS-最短路">4127 迷宫问题与 BFS 最短路</a></li></ol>
+</nav>
+<h2 id="IP-访问日志统计与排序">IP 访问日志统计与排序 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
 <p><strong>时间限制</strong> 1000 ms　<strong>内存限制</strong> 64 MB</p>
-<p>某网站记录了一段时间的访问日志。每条记录包含一个 IP 地址和一个成功标志，<code>1</code> 表示成功，<code>0</code> 表示失败。统计每个 IP 的成功次数和失败次数，按以下顺序输出。</p>
+<p>按 IP 统计访问成功和失败的次数，依次比较以下三项。</p>
 <ol>
 <li>成功次数降序。</li>
 <li>成功次数相同，按失败次数降序。</li>
 <li>两项次数都相同，按 IP 的字符串字典序升序。例如 <code>&quot;10.0.0.1&quot; &lt; &quot;192.168.0.1&quot; &lt; &quot;8.8.8.8&quot;</code>。</li>
 </ol>
-<h2>输入输出</h2>
-<p><strong>输入</strong> 第一行是记录数 <code>n</code>。接下来 <code>n</code> 行，每行是一个点分十进制 IP 地址和一个 <code>0</code> 或 <code>1</code>，用一个空格分隔。</p>
-<p><strong>输出</strong> 每个 IP 输出一行，按顺序写出 IP、成功次数和失败次数，字段之间用一个空格分隔。</p>
-<h2>样例</h2>
-<p><strong>输入</strong></p>
+<p><strong>输入</strong> 第一行是记录数 <code>n</code>，随后每行一个点分十进制 IP 和一个标志，用空格分隔。<code>1</code> 表示成功，<code>0</code> 表示失败。</p>
+<p><strong>输出</strong> 每个 IP 一行，依次输出 IP、成功次数、失败次数，用单个空格分隔。</p>
+<p><strong>样例输入</strong></p>
 <pre><code class="language-text">7
 192.168.0.1 1
 10.0.0.1 0
@@ -62,14 +75,14 @@
 8.8.8.8 0
 8.8.4.4 1
 </code></pre>
-<p><strong>输出</strong></p>
+<p><strong>样例输出</strong></p>
 <pre><code class="language-text">10.0.0.1 1 1
 192.168.0.1 1 1
 8.8.8.8 1 1
 8.8.4.4 1 0
 </code></pre>
-<p>前三个 IP 的成功和失败次数都是 <code>1 1</code>，按字符串字典序排列。<code>8.8.4.4</code> 的成功次数也为 <code>1</code>，失败次数为 <code>0</code>，所以排在最后。</p>
-<h2>C++17 知识点</h2>
+<p>前三个 IP 都是 1 次成功、1 次失败，按字典序排列。<code>8.8.4.4</code> 失败 0 次，排在最后。</p>
+<p><strong>C++17 知识点</strong></p>
 <h3>结构体的聚合初始化</h3>
 <p><strong>口诀</strong> 花括号里的值，按成员声明顺序一个个填。</p>
 <pre><code class="language-cpp"><span class="hljs-keyword">struct</span> <span class="hljs-title class_">item</span> {
@@ -80,7 +93,7 @@
 
 item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</span>};
 </code></pre>
-<p>第一次遇到某个 IP 时，填入 IP，把两个计数都设为 <code>0</code>。</p>
+<p>首次遇到某个 IP，两个计数都从 <code>0</code> 开始。</p>
 <h3>遍历 map</h3>
 <p><strong>口诀</strong> <code>first</code> 是键，<code>second</code> 是值，遍历用 <code>const auto&amp;</code> 省复制。</p>
 <pre><code class="language-cpp">std::vector&lt;item&gt; items;
@@ -88,15 +101,15 @@ item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</
     items.<span class="hljs-built_in">push_back</span>(kv.second);
 }
 </code></pre>
-<p>C++17 也可以用结构化绑定 <code>[k, v]</code>。<code>k</code> 对应 <code>kv.first</code>，是 IP 地址。<code>v</code> 对应 <code>kv.second</code>，是该 IP 的统计结果。</p>
+<p>C++17 的结构化绑定 <code>[k, v]</code> 中，<code>k</code> 是 IP（<code>kv.first</code>），<code>v</code> 是统计结果（<code>kv.second</code>）。</p>
 <pre><code class="language-cpp">std::vector&lt;item&gt; items;
 <span class="hljs-keyword">for</span> (<span class="hljs-type">const</span> <span class="hljs-keyword">auto</span>&amp; [k, v] : m) {
     items.<span class="hljs-built_in">push_back</span>(v);
 }
 </code></pre>
-<p><code>std::map</code> 和 <code>std::unordered_map</code> 都支持这两种写法。本题把每个 IP 对应的统计结果复制到 <code>vector</code> 里排序。</p>
+<p>两种写法都适用于 <code>std::map</code> 和 <code>std::unordered_map</code>。</p>
 <h3>用 lambda 排序</h3>
-<p><strong>口诀</strong> 返回 <code>true</code>，<code>a</code> 就排在 <code>b</code> 前。大值在前用 <code>a &gt; b</code>，是降序。小值在前用 <code>a &lt; b</code>，是升序。当前项打平，再比下一项。</p>
+<p><strong>口诀</strong> 返回 <code>true</code>，<code>a</code> 排在 <code>b</code> 前。<code>a &gt; b</code> 降序，<code>a &lt; b</code> 升序。相等再比下一项。</p>
 <pre><code class="language-cpp">std::<span class="hljs-built_in">sort</span>(items.<span class="hljs-built_in">begin</span>(), items.<span class="hljs-built_in">end</span>(), [](<span class="hljs-type">const</span> item&amp; a, <span class="hljs-type">const</span> item&amp; b) -&gt; <span class="hljs-type">bool</span> {
     <span class="hljs-keyword">if</span> (a.success != b.success) {
         <span class="hljs-keyword">return</span> a.success &gt; b.success;
@@ -107,8 +120,8 @@ item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</
     <span class="hljs-keyword">return</span> a.ip &lt; b.ip;
 });
 </code></pre>
-<p><code>[]</code> 是空捕获，<code>const item&amp;</code> 让比较器直接读取元素，<code>-&gt; bool</code> 显式声明返回类型。所有字段相等时返回 <code>false</code>。</p>
-<h2>完整代码</h2>
+<p><code>[]</code> 表示空捕获，<code>const item&amp;</code> 避免复制，<code>-&gt; bool</code> 指定返回类型。各项都相等时返回 <code>false</code>。</p>
+<p><strong>完整代码</strong></p>
 <pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;algorithm&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
@@ -166,9 +179,9 @@ item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</
     }
 }
 </code></pre>
-<p>设共有 <code>k</code> 个不同的 IP。用哈希表统计的平均时间为 <code>O(n)</code>，对统计结果排序的时间为 <code>O(k log k)</code>，额外空间为 <code>O(k)</code>。</p>
-<h2>2887 能被 3、5、7 整除的数</h2>
-<p>输入包含多组数据，每组一个整数。对每个整数输出一行，按从小到大的顺序列出能整除它的 <code>3</code>、<code>5</code>、<code>7</code>，相邻数字用一个空格分隔。三个数都不能整除它时，输出小写字母 <code>n</code>。</p>
+<p>设有 <code>k</code> 个不同的 IP。哈希统计平均耗时 <code>O(n)</code>，排序耗时 <code>O(k log k)</code>，额外空间为 <code>O(k)</code>。</p>
+<h2 id="2887-能被-3、5、7-整除的数">2887 能被 3、5、7 整除的数 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
+<p>每读入一个整数，按升序输出 <code>3</code>、<code>5</code>、<code>7</code> 中能整除它的数，用单个空格分隔。都不能整除就输出小写 <code>n</code>。每组占一行。</p>
 <p><strong>样例输入</strong></p>
 <pre><code class="language-text">0 5 15 105
 </code></pre>
@@ -185,10 +198,10 @@ item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</
     <span class="hljs-comment">// 处理刚读到的 n</span>
 }
 </code></pre>
-<p>每次判断循环条件时，<code>std::cin &gt;&gt; n</code> 都会尝试读取下一个整数。读取成功才进入循环体，遇到文件末尾或读取失败就退出。读取整数时会跳过空格、换行和制表符，所以样例的四个整数写在同一行或分成四行，结果都一样。</p>
+<p><code>&gt;&gt;</code> 会跳过空格、换行和制表符。样例写成一行或四行，循环都会执行四次。</p>
 <h3>判断整除与拼接输出</h3>
-<p>依次用三个独立的 <code>if</code> 检查余数。比如 <code>15</code> 能同时被 <code>3</code> 和 <code>5</code> 整除，两项都要输出。<code>0</code> 对这三个数取余都是 <code>0</code>，所以要输出 <code>3 5 7</code>。</p>
-<p>每组输入都从空字符串 <code>s</code> 开始。追加除数时，<code>s</code> 里已有内容才先补一个空格。三个判断都结束后，如果 <code>s</code> 还是空的，就把它设为 <code>n</code>。原代码在这种情况下会输出空行。</p>
+<p>用三个独立的 <code>if</code>，因为一个数可能有多个除数。例如 <code>15</code> 输出 <code>3 5</code>，<code>0</code> 输出 <code>3 5 7</code>。</p>
+<p>每轮清空 <code>s</code>。已有内容时才补空格，最后若仍为空就输出 <code>n</code>。</p>
 <p><strong>完整代码</strong></p>
 <pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
@@ -223,8 +236,8 @@ item entry{ip, <span class="hljs-number">0</span>, <span class="hljs-number">0</
     }
 }
 </code></pre>
-<h2>忽略大小写的字符串比较</h2>
-<p>输入两行字符串，每行长度小于 <code>80</code>。忽略字母大小写，按字典序比较两行。第一行更小输出 <code>&lt;</code>，更大输出 <code>&gt;</code>，相等输出 <code>=</code>。<a href="https://blog.51cto.com/u_15067236/3796863">OpenJudge 题面转载</a></p>
+<h2 id="忽略大小写的字符串比较">忽略大小写的字符串比较 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
+<p>输入两行长度小于 <code>80</code> 的字符串。忽略大小写，按字典序输出两行的大小关系（<code>&lt;</code>、<code>&gt;</code> 或 <code>=</code>）。<a href="https://blog.51cto.com/u_15067236/3796863">OpenJudge 题面转载</a></p>
 <p><strong>样例输入</strong></p>
 <pre><code class="language-text">Hello
 hello
@@ -234,14 +247,13 @@ hello
 </code></pre>
 <h3>ASCII 中 <code>'a'</code> 比 <code>'A'</code> 大 32</h3>
 <p><strong>口诀</strong> 大写在前，小写在后。小写转大写，减去 <code>'a' - 'A'</code>。</p>
-<p><code>'A'</code> 的 ASCII 值是 <code>65</code>，<code>'a'</code> 是 <code>97</code>，相差 <code>32</code>。比较前，把两边的小写字母都转成大写。因此 <code>Hello</code> 和 <code>hello</code> 比较时，两个首字母都按 <code>H</code> 处理。</p>
-<p>转换范围是 <code>'a' &lt;= c &amp;&amp; c &lt;= 'z'</code>。原代码只判断下界 <code>c &gt;= 'a'</code>，会把 <code>{</code> 等 ASCII 值更大的符号也改掉。</p>
+<p><code>'a' - 'A' = 97 - 65 = 32</code>。把 <code>h</code> 转成 <code>H</code> 后，<code>Hello</code> 和 <code>hello</code> 的首字母就相同了。</p>
+<p>只转换 <code>'a' &lt;= c &amp;&amp; c &lt;= 'z'</code> 范围内的字符。原代码漏了上界，会误改 <code>{</code> 等符号。</p>
 <h3><code>cin &gt;&gt; s &gt;&gt; t</code> 怎么读</h3>
-<p><code>cin</code> 是输入流。<code>cin &gt;&gt; s</code> 跳过前导空白，读到下一个空白为止。<code>getline</code> 从输入流读到换行为止，保留行内的空格。例如输入 <code>Hello World</code>，<code>cin &gt;&gt; s</code> 读到 <code>Hello</code>，按行读取则得到 <code>Hello World</code>。<a href="https://en.cppreference.com/cpp/string/basic_string/operator_ltltgtgt">字符串提取运算符</a> · <a href="https://en.cppreference.com/cpp/string/basic_string/getline"><code>std::getline</code> 文档</a></p>
-<p>样例每行只有一个词，所以 <code>cin &gt;&gt; s &gt;&gt; t</code> 会依次读到 <code>Hello</code> 和 <code>hello</code>。如果某行含有空格，<code>s</code> 和 <code>t</code> 可能会读到同一行的两个词。</p>
+<p>输入 <code>Hello World</code> 时，<code>cin &gt;&gt; s &gt;&gt; t</code> 按空白分词，分别读到 <code>Hello</code> 和 <code>World</code>。<code>getline(cin, s)</code> 保留空格，读到整行 <code>Hello World</code>。<a href="https://en.cppreference.com/cpp/string/basic_string/operator_ltltgtgt">字符串提取运算符</a> · <a href="https://en.cppreference.com/cpp/string/basic_string/getline"><code>std::getline</code> 文档</a></p>
 <h3>逐字符比较</h3>
-<p><code>left</code> 和 <code>right</code> 同时向后移动。遇到第一对转换后不同的字符，就用 <code>flag</code> 记录比较结果并退出循环。</p>
-<p>如果比较到其中一个字符串结束时 <code>flag</code> 仍为 <code>0</code>，说明共同部分相等。原代码此时直接输出 <code>=</code>。例如 <code>Ab</code> 和 <code>aBC</code> 会被判为相等，按题意应再比较长度，输出 <code>&lt;</code>。</p>
+<p><code>left</code> 和 <code>right</code> 同步后移。第一对转大写后仍不同的字符决定大小。</p>
+<p>共同部分相等时还要比长度，短的更小。原代码直接输出 <code>=</code>，会把 <code>Ab</code> 和 <code>aBC</code> 误判为相等。</p>
 <p><strong>原代码</strong></p>
 <pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
@@ -279,8 +291,8 @@ hello
     <span class="hljs-keyword">else</span> <span class="hljs-keyword">if</span> (flag == <span class="hljs-number">-1</span>) cout &lt;&lt; <span class="hljs-string">&quot;&lt;&quot;</span>;
 }
 </code></pre>
-<h2>括号匹配与栈</h2>
-<p>每行输入一个长度不超过 100 的字符串，只含英文字母和圆括号。先输出原串，再在下一行用 <code>$</code> 标出未匹配的左括号，用 <code>?</code> 标出未匹配的右括号，其余位置填空格。</p>
+<h2 id="括号匹配与栈">括号匹配与栈 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
+<p>每行输入一个只含英文字母和圆括号的字符串，长度不超过 100。先输出原串，下一行用 <code>$</code> 标出未配对的 <code>(</code>，用 <code>?</code> 标出未配对的 <code>)</code>，其余填空格。</p>
 <p><strong>样例输入</strong></p>
 <pre><code class="language-text">((ABCD(x)
 )(rttyy())sss)(
@@ -293,7 +305,7 @@ $$
 </code></pre>
 <h3>栈的特点是后进先出</h3>
 <p><strong>口诀</strong> 左括号入栈，右括号看栈顶。能配就弹，配不了就留。</p>
-<p>看第一组 <code>((ABCD(x)</code>。下标从 0 开始，三个左括号依次出现在 0、1、6。读到下标 8 的右括号时，最后入栈的 6 离它最近，正好在栈顶。</p>
+<p>在 <code>((ABCD(x)</code> 中，下标 8 的右括号与栈顶下标 6 的左括号最近，正好配成一对。</p>
 <table>
 <thead>
 <tr>
@@ -325,15 +337,15 @@ $$
 </tr>
 </tbody>
 </table>
-<p>字母直接跳过。最后栈里剩下 0 和 1，所以第二行开头是 <code>$$</code>，后面补 7 个空格。</p>
+<p>跳过字母，最后剩下下标 0 和 1，输出 <code>$$</code> 和 7 个空格。</p>
 <h3>C++ 的四个栈操作</h3>
 <p><strong>口诀</strong> <code>push</code> 放，<code>top</code> 看，<code>pop</code> 删，<code>empty</code> 判空。</p>
-<p><code>stack&lt;item&gt; its</code> 里每个元素保存括号 <code>c</code> 和原下标 <code>idx</code>。遇到右括号时，先用 <code>!its.empty()</code> 确认栈里有元素，再用 <code>its.top().c</code> 看栈顶。这里的 <code>&amp;&amp;</code> 会短路，栈空时就跳过后面的检查。</p>
-<p>第二组开头的 <code>)</code> 没有左括号可配，代码把它也压入栈中。后面的 <code>(</code> 只能和它右边的 <code>)</code> 配对，所以开头的 <code>)</code> 会一直留在栈底。这也解释了为什么栈非空时还要判断栈顶是不是 <code>(</code>。</p>
+<p>栈里存括号 <code>c</code> 和下标 <code>idx</code>。先判 <code>!its.empty()</code>，栈空时 <code>&amp;&amp;</code> 会跳过 <code>its.top()</code>。</p>
+<p>第二组开头的 <code>)</code> 一直留在栈底。所以即使栈非空，也要确认栈顶是 <code>(</code> 才能配对。</p>
 <h3>怎样把标记对齐</h3>
 <p><strong>口诀</strong> 先取栈顶再弹出，按原下标排好再标记。</p>
-<p><code>pop()</code> 只删除栈顶元素。为了保留它的内容，先用 <code>last.push_back(its.top())</code> 保存，再调用 <code>its.pop()</code>。第二组依次弹出下标 14、13、0，按 <code>idx</code> 升序排好后是 0、13、14，对应 <code>?</code>、<code>?</code>、<code>$</code>。</p>
-<p>输出时，<code>i</code> 扫描原串，<code>j</code> 指向下一个待标记的括号。下标相等就写标记并让 <code>j</code> 前进，否则写一个空格。</p>
+<p><code>pop()</code> 没有返回值，先用 <code>top()</code> 保存元素。第二组弹出的下标是 14、13、0，排序后在 0、13、14 处依次标上 <code>?</code>、<code>?</code>、<code>$</code>。</p>
+<p><code>i</code> 扫原串，<code>j</code> 指向待标记的括号。下标相等就写标记并递增 <code>j</code>，否则写空格。</p>
 <p><strong>原代码</strong></p>
 <pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;string&gt;</span></span>
@@ -388,12 +400,12 @@ $$
     }
 }
 </code></pre>
-<h2>堆与优先队列：合并开销最小</h2>
-<p>有 <code>n</code> 堆物品，每次任选两堆合并，开销等于两堆的重量之和。把合并后的新堆放回，直到只剩一堆。怎样让总开销最小？</p>
+<h2 id="堆与优先队列求最小合并开销">堆与优先队列求最小合并开销 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
+<p>将 <code>n</code> 堆物品合成一堆，每次合并两堆，开销为两堆的重量之和。求最小总开销。</p>
 <h3>大根堆和小根堆</h3>
-<p><strong>口诀</strong> 大根堆，大的先出。小根堆，小的先出。默认取最大，写 <code>greater&lt;&gt;</code> 取最小。</p>
-<p>二叉堆是一棵完全二叉树。大根堆中，每个父节点都大于等于它的孩子，所以根节点最大。小根堆正好相反，根节点最小。兄弟节点之间没有大小顺序要求。</p>
-<p>C++ 的 <code>priority_queue</code> 是优先队列。用同一组数 <code>4 1 7 2</code> 建堆，连续调用 <code>top()</code> 取值、<code>pop()</code> 删除，就能看到两种出队顺序。</p>
+<p><strong>口诀</strong> 默认大根堆，最大先出。用 <code>greater&lt;&gt;</code> 建小根堆，最小先出。</p>
+<p>二叉堆是完全二叉树。大根堆的父节点不小于孩子，小根堆的父节点不大于孩子。兄弟节点之间没有顺序要求。</p>
+<p>把 <code>4 1 7 2</code> 放入优先队列，依次取出堆顶。</p>
 <table>
 <thead>
 <tr>
@@ -415,10 +427,10 @@ $$
 </tr>
 </tbody>
 </table>
-<p>三个模板参数依次指定元素类型、底层容器和比较规则。为什么 <code>greater&lt;&gt;</code> 取出的反而是最小值？在优先队列里，比较器返回 <code>true</code> 表示第一个元素的出队优先级更低。比如 <code>greater&lt;&gt;{}(7, 1)</code> 返回 <code>true</code>，所以 1 比 7 先出队。</p>
+<p>三个模板参数依次是元素类型、底层容器和比较规则。<code>greater&lt;&gt;{}(7, 1)</code> 返回 <code>true</code>，表示 7 的优先级更低，所以 1 先出队。</p>
 <h3>每轮取两个最小值</h3>
 <p><strong>口诀</strong> 取一个，弹一个。两数相加，既要记账，也要放回。</p>
-<p>用 <code>4 1 7 2</code> 试一遍。表中为了方便查看，把剩余重量从小到大列出。</p>
+<p>表中剩余重量按升序列出。</p>
 <table>
 <thead>
 <tr>
@@ -449,8 +461,8 @@ $$
 </tr>
 </tbody>
 </table>
-<p>第一轮合出的 3 比 4 和 7 都小，所以第二轮又要取出它。最后堆顶的 14 是总重量，输出的 24 是三次合并的开销之和。</p>
-<p>为什么先合并小的？一个数参与几轮合并，它的重量就会被累计几次。这里 1 和 2 各算了三次，最大的 7 只算了一次。换成大根堆，先合并 7 和 4，三次开销依次是 11、13、14，总计 38。</p>
+<p>最后堆顶是总重量 14，累计开销是 <code>3 + 7 + 14 = 24</code>。</p>
+<p>越早合并的重量可能被反复累加。这里 1 和 2 各算三次，7 只算一次。若先合并最大的两堆，开销为 <code>11 + 13 + 14 = 38</code>。</p>
 <p><strong>示例输入</strong></p>
 <pre><code class="language-text">4
 4 1 7 2
@@ -490,9 +502,9 @@ $$
     cout &lt;&lt; sum;
 }
 </code></pre>
-<p><code>top()</code> 只查看堆顶，耗时 <code>O(1)</code>。第一次取值后要先 <code>pop()</code>，否则第二次仍会读到同一个元素。<code>push()</code> 和 <code>pop()</code> 调整堆的时间都是 <code>O(log n)</code>。每轮取出两个、放回一个，<code>n</code> 堆共合并 <code>n - 1</code> 次，总时间为 <code>O(n log n)</code>，额外空间为 <code>O(n)</code>。</p>
-<p>如果合并后的重量或累计开销可能超过 <code>int</code> 范围，堆里的元素、取出的两个数和 <code>sum</code> 都要用 <code>long long</code>。</p>
-<h2>4127 迷宫问题与 DFS 回溯</h2>
+<p><code>top()</code> 耗时 <code>O(1)</code>，取完要 <code>pop()</code> 才能看到下一个元素。<code>push()</code> 和 <code>pop()</code> 调整堆各需 <code>O(log n)</code>。合并 <code>n - 1</code> 次，总时间 <code>O(n log n)</code>，额外空间 <code>O(n)</code>。</p>
+<p>若重量或总开销可能超出 <code>int</code> 范围，堆元素、两个取出值和 <code>sum</code> 都用 <code>long long</code>。</p>
+<h2 id="4127-迷宫问题与-DFS-回溯">4127 迷宫问题与 DFS 回溯 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
 <p>输入一个 <code>5 × 5</code> 的迷宫，<code>1</code> 是墙，<code>0</code> 是路。每步只能上、下、左、右移动一格。输出从左上角 <code>(0, 0)</code> 到右下角 <code>(4, 4)</code> 的最短路径，每行一个坐标。题目保证最短路径唯一。<a href="http://bailian.openjudge.cn/practice/4127/">OpenJudge 4127 原题</a></p>
 <p><strong>样例输入</strong></p>
 <pre><code class="language-text">0 1 0 0 0
@@ -514,8 +526,8 @@ $$
 </code></pre>
 <h3>为什么有两处 <code>visit[x][y] = 0</code>？</h3>
 <p><strong>口诀</strong> 进格标 1，离格清 0。到终点要清，四个方向试完也要清。</p>
-<p><code>visit[x][y] == 1</code> 表示当前路径已经经过这个格子。沿这条路继续走时，再踏进同一个格子就会绕圈。退回上一层时，其他分支还可以走这里。</p>
-<p>按代码里下、上、右、左的顺序，走到 <code>(2, 2)</code> 时，下方是墙，程序会先向上绕行，再回来向右走。</p>
+<p><code>visit</code> 标记当前路径上的格子，防止绕圈。退回时清零，其他分支才能再走这里。</p>
+<p>在 <code>(2, 2)</code>，下方是墙。按下、上、右、左的搜索顺序，DFS 先向上绕行，再向右走。</p>
 <table>
 <thead>
 <tr>
@@ -537,19 +549,17 @@ $$
 </tr>
 </tbody>
 </table>
-<p>两条路都经过 <code>(2, 4)</code>、<code>(3, 4)</code> 和终点。第一条路走完后，怎样让第二条路也能通过？</p>
 <ul>
-<li><strong>终点处清零。</strong> 保存路径后马上 <code>return</code>，执行不到函数末尾的清零语句。漏掉这一处，第二条路走到 <code>(4, 4)</code> 时就会被拦住。</li>
-<li><strong>四次递归后清零。</strong> 从第一条路逐层退回时，<code>(3, 4)</code>、<code>(2, 4)</code> 等格子也要解除标记。漏掉这一处，第二条路走到 <code>(2, 4)</code> 就会被拦住。</li>
+<li><strong>到终点</strong>，保存路径后立即返回。若忘了清零，第二条路会被挡在 <code>(4, 4)</code>。</li>
+<li><strong>试完四个方向</strong>，逐层退回时清零。若漏掉这一步，第二条路会被挡在 <code>(2, 4)</code>。</li>
 </ul>
-<p>这两行对应两个返回位置。每次把格子标为 <code>1</code> 后，离开这一层时只会执行其中一行。</p>
 <h3>为什么这版代码里的 <code>path</code> 要按值传？</h3>
 <p><strong>口诀</strong> 按值传，各走各的路。按引用传，进来 <code>push_back</code>，出去 <code>pop_back</code>。</p>
-<p>看样例中的另一个岔路口 <code>(2, 0)</code>。先向下走到 <code>(4, 2)</code> 是死路。退回 <code>(2, 0)</code> 再向右走时，路径里应该只剩 <code>(0, 0) → (1, 0) → (2, 0)</code>。</p>
-<p><code>vector&lt;item&gt; path</code> 按值传递，每层递归拿到一份副本。向下走时追加的坐标只存在于子调用的副本里，返回后上一层的路径仍停在岔路口。</p>
-<p>如果只把参数改成 <code>vector&lt;item&gt;&amp; path</code>，所有递归就会共用同一个向量。清空访问标记不会删除向量里的坐标，死路也会混进下一条路径。要用引用，就得在上面两处清零时分别补上 <code>path.pop_back()</code>，终点处先保存路径再弹出坐标。</p>
-<p>判断是否需要弹出，只看这一层有没有执行过 <code>path.push_back(it)</code>。越界、撞墙或重复访问时，函数在入栈前就返回，不能弹出上一层的坐标。<code>paths.push_back(path)</code> 会复制当前路径，所以到达终点后可以放心回退。</p>
-<p>用上面的迷宫实测，只改成引用会输出 17 个坐标。两处都补上 <code>pop_back()</code> 后，输出的 9 个坐标与按值传递时完全一致。</p>
+<p>从 <code>(2, 0)</code> 向下走到 <code>(4, 2)</code> 是死路。退回来再向右走时，路径应只剩 <code>(0, 0) → (1, 0) → (2, 0)</code>。</p>
+<p>按值传递时，每层递归修改自己的副本，返回后死路的坐标自然消失。</p>
+<p>改成 <code>vector&lt;item&gt;&amp; path</code> 后，各层共用同一个向量。两处清零都要配上 <code>path.pop_back()</code>。在终点先用 <code>paths.push_back(path)</code> 保存副本，再弹出坐标。</p>
+<p>越界、撞墙或重复访问时还没执行 <code>push_back</code>，直接返回即可。</p>
+<p>样例中，只改引用会输出 17 个坐标。补上两处回退后，结果与按值传递一致，都是 9 个坐标。</p>
 <p><strong>完整代码（C++17）</strong></p>
 <pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>
@@ -607,31 +617,26 @@ vector&lt;vector&lt;item&gt;&gt; paths;
     }
 }
 </code></pre>
-<p>DFS 第一次到达终点时走了 12 步。代码把所有不重复经过格子的可行路径存入 <code>paths</code>，按坐标个数升序排序后取 <code>paths[0]</code>。样例中最短路径有 9 个坐标，走了 8 步。</p>
-<h2>同一道迷宫题，用 BFS 找最短路</h2>
-<p>每走一格都花一步。队列先进先出，先处理离起点 1 步的格子，再处理 2 步、3 步的格子。第一次发现终点时，已经找到了最短路。上面的样例只需走 8 步。</p>
+<p>DFS 把所有不重复经过格子的路径存入 <code>paths</code>，按长度升序排序。<code>paths[0]</code> 有 9 个坐标，共 8 步。</p>
+<h2 id="4127-迷宫问题与-BFS-最短路">4127 迷宫问题与 BFS 最短路 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
+<p>每步代价相同，BFS 用先进先出的队列按距离逐层搜索。第一次发现终点就找到了最短路。</p>
 <h3>用 <code>parent</code> 记住从哪里来</h3>
-<p><strong>口诀</strong> 队列存坐标，每格记前驱。找到终点，再拼整条路。</p>
-<p>从 <code>(x, y)</code> 第一次走到 <code>(nx, ny)</code>，就记录 <code>parent[nx][ny] = {x, y}</code>。例如 <code>parent[4][4] = {3, 4}</code>，表示到达终点的上一步在 <code>(3, 4)</code>。</p>
-<p>如果每个格子只入队一次，随队保存完整路径会反复复制公共前缀。若把到达同一格的不同走法也全部保留，路径数还可能指数增长。这道题只要一条最短路，每格保存一个前驱就够了。</p>
+<p><strong>口诀</strong> 队列存坐标，每格记前驱。</p>
+<p><code>parent[4][4] = {3, 4}</code> 表示从 <code>(3, 4)</code> 走到终点。每格只记一个前驱，找到终点再还原路径。</p>
+<p>随队保存整条路径会反复复制公共部分。若保留到达同一格的所有走法，路径数还可能指数增长。</p>
 <h3>为什么在入队时标记？</h3>
-<p><strong>口诀</strong> 先判重，再标记，记下前驱才入队。</p>
+<p><strong>口诀</strong> 入队判重记前驱，出队直接找邻居。</p>
 <pre><code class="language-cpp"><span class="hljs-keyword">if</span> (visit[nx][ny] == <span class="hljs-number">1</span> || m[nx][ny] == <span class="hljs-number">1</span>) <span class="hljs-keyword">continue</span>;
 visit[nx][ny] = <span class="hljs-number">1</span>;
 parent[nx][ny] = {x, y};
 q.<span class="hljs-built_in">push</span>({nx, ny});
 </code></pre>
-<p>假设左上角四格都能走。从 <code>(0, 0)</code> 出发，按代码的方向顺序，<code>(1, 0)</code> 和 <code>(0, 1)</code> 先后入队。它们都能走到 <code>(1, 1)</code>。</p>
-<ul>
-<li>处理 <code>(1, 0)</code> 时，发现 <code>(1, 1)</code>，把它的前驱记为 <code>(1, 0)</code>，并标记入队。</li>
-<li>处理 <code>(0, 1)</code> 时，<code>(1, 1)</code> 还没出队。若等到出队才标记，它会再次入队，第一次写下的前驱也会被覆盖。</li>
-</ul>
-<p>这个例子中两条路一样短，但重复入队多做了工作。若想等到出队时才判重，队列还要携带候选前驱，首次出队时才能确定并保存它。这版队列只存坐标，在入队时一次记好最简单。</p>
-<p>前面的 DFS 用 <code>visit</code> 表示当前路径经过的格子，递归返回时要清零。这里的 BFS 用它表示已经发现的格子，出队后仍保留标记。</p>
+<p><strong>等到出队才标记，同一格可能重复入队。</strong> 假设左上角四格都能走，<code>(1, 0)</code> 和 <code>(0, 1)</code> 都能到达 <code>(1, 1)</code>。在它出队前，两边都可能把它加入队列，后写的 <code>parent</code> 还会覆盖前一个。</p>
+<p>DFS 回溯时清零，BFS 出队后保留标记。这里若出队时再用 <code>if (visit[x][y]) continue;</code>，连起点都会被跳过。</p>
 <h3>从终点倒推，别漏掉起点</h3>
-<p><strong>口诀</strong> 沿着前驱往回走，补上起点，倒序输出。</p>
-<p>样例中从 <code>(4, 4)</code> 依次退到 <code>(3, 4)</code>、<code>(2, 4)</code>，最后从 <code>(1, 0)</code> 退到 <code>(0, 0)</code>。只要有一个坐标还没归零，<code>px != 0 || py != 0</code> 就成立。到达起点时循环刚好结束，必须再执行一次 <code>path.push_back({0, 0})</code>。</p>
-<p>代码先用 <code>cx</code>、<code>cy</code> 保存当前坐标，保证更新 <code>px</code> 和 <code>py</code> 时查的是同一个格子的前驱。</p>
+<p><strong>口诀</strong> 沿前驱倒推，补起点，逆序输出。</p>
+<p><code>px != 0 || py != 0</code> 在 <code>(1, 0)</code> 仍成立，到 <code>(0, 0)</code> 才退出。循环没存起点，最后要补 <code>path.push_back({0, 0})</code>。</p>
+<p>先用 <code>cx</code>、<code>cy</code> 保存旧坐标，避免更新 <code>px</code> 后查错 <code>py</code>。</p>
 <p><strong>完整代码（C++17）</strong></p>
 <pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
 <span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;vector&gt;</span></span>

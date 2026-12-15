@@ -115,6 +115,19 @@ function articleHtml(article) {
     body = body.replace(/<table>\s*<thead>\s*<tr>\s*<th>工作<\/th>\s*<th>原规约须可执行<\/th>[\s\S]*?<\/table>/,
       table => `<div class="evaluation-matrix" tabindex="0" aria-label="规约评估机制对照表">${table}</div>`);
   }
+  if (article.slug === 'cpp-algorithm-notes') {
+    const links = [];
+    body = body.replace(/<h2>([^<]+)<\/h2>/g, (_, heading) => {
+      const id = heading.replace(/\s+/g, '-');
+      links.push(`<li><a href="#${id}">${heading}</a></li>`);
+      return `<h2 id="${id}">${heading} <a class="index-link" href="#problems">返回目录 ↑</a></h2>`;
+    });
+    body = `<nav class="problem-index" id="problems" aria-label="题目目录">
+<strong>题目目录</strong>
+<ol>${links.join('\n')}</ol>
+</nav>
+${body}`;
+  }
   let opinionDepth = 0;
   body = body.replace(/<p>@@opinion-(begin|end)@@<\/p>/g, (_, boundary) => {
     if (boundary === 'begin') {
@@ -214,6 +227,11 @@ function articleHtml(article) {
     ? `\n  <link rel="stylesheet" href="../css/coins-specification-evaluation.css?v=${createHash('sha256').update(readFileSync(path.join(root, 'css/coins-specification-evaluation.css'))).digest('hex').slice(0, 12)}">`
     : article.slug === 'cpp-algorithm-notes'
     ? `\n  <style>
+    .problem-index { display: block; }
+    .problem-index ol { padding-left: 1.5em; margin: 8px 0 0; }
+    .problem-index a { font-size: 16px; }
+    .prose h2, .problem-index { scroll-margin-top: 24px; }
+    .prose .index-link { font: 13px system-ui, sans-serif; white-space: nowrap; color: var(--muted); border: 0; }
     .prose h3, .prose h3 + p { color: var(--accent); }
     .language-cpp .hljs-keyword,
     .language-cpp .hljs-meta { color: #7b2d76; }
