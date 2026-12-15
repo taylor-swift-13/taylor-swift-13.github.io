@@ -53,7 +53,8 @@
 <li><a href="#括号匹配与栈">括号匹配与栈</a></li>
 <li><a href="#堆与优先队列求最小合并开销">堆与优先队列求最小合并开销</a></li>
 <li><a href="#迷宫问题与-DFS-回溯">迷宫问题与 DFS 回溯</a></li>
-<li><a href="#迷宫问题与-BFS-最短路">迷宫问题与 BFS 最短路</a></li></ul>
+<li><a href="#迷宫问题与-BFS-最短路">迷宫问题与 BFS 最短路</a></li>
+<li><a href="#用-DFS-统计因数分解方案数">用 DFS 统计因数分解方案数</a></li></ul>
 </nav>
 <h2 id="IP-访问日志统计与排序">IP 访问日志统计与排序 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
 <p><strong>时间限制</strong> 1000 ms　<strong>内存限制</strong> 64 MB</p>
@@ -706,6 +707,53 @@ q.<span class="hljs-built_in">push</span>({nx, ny});
         <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = path.<span class="hljs-built_in">size</span>() - <span class="hljs-number">1</span>; i &gt;= <span class="hljs-number">0</span>; i--) {
             cout &lt;&lt; <span class="hljs-string">&quot;(&quot;</span> &lt;&lt; path[i].x &lt;&lt; <span class="hljs-string">&quot;, &quot;</span> &lt;&lt; path[i].y &lt;&lt; <span class="hljs-string">&quot;)&quot;</span> &lt;&lt; endl;
         }
+    }
+}
+</code></pre>
+<h2 id="用-DFS-统计因数分解方案数">用 DFS 统计因数分解方案数 <a class="index-link" href="#problems">返回目录 ↑</a></h2>
+<p>把整数 <code>a &gt; 1</code> 写成一个或多个大于 1 的整数的乘积。只改变因数顺序算同一种，<code>a</code> 本身也算一种。</p>
+<p>例如 <code>12</code> 的 4 种分法是 <code>2 × 2 × 3</code>、<code>2 × 6</code>、<code>3 × 4</code> 和 <code>12</code>。</p>
+<h3>为什么不用单独写“不选”的分支？</h3>
+<p><strong>口诀</strong> 选 <code>i</code> 就递归，不选 <code>i</code> 就让循环继续。</p>
+<p><code>dfs(start, a)</code> 统计剩余乘积为 <code>a</code>、下一个因数至少为 <code>start</code> 的方案数。以 <code>dfs(2, 12)</code> 为例，选 2 就进入 <code>dfs(2, 6)</code>。返回后，循环自然会试 3，这一支就跳过了 2。再写一次 <code>dfs(i + 1, a)</code> 会重复计数。</p>
+<h3>为什么递归传 <code>i</code>，不传 <code>i + 1</code>？</h3>
+<p><strong>口诀</strong> 因数从小到大选，允许相等，不能回头。</p>
+<p>选了 2，下一层从 2 开始，才能得到 <code>2 × 2 × 3</code>。选了 3，下一层从 3 开始，就不会把 <code>3 × 2 × 2</code> 再算一次。递归到 <code>a == 1</code>，说明刚好分完，返回 1。</p>
+<p><strong>示例输入</strong></p>
+<pre><code class="language-text">3
+12
+16
+7
+</code></pre>
+<p><strong>示例输出</strong></p>
+<pre><code class="language-text">4
+5
+1
+</code></pre>
+<p><strong>完整代码（C++17）</strong></p>
+<pre><code class="language-cpp"><span class="hljs-meta">#<span class="hljs-keyword">include</span> <span class="hljs-string">&lt;iostream&gt;</span></span>
+<span class="hljs-keyword">using</span> <span class="hljs-keyword">namespace</span> std;
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">dfs</span><span class="hljs-params">(<span class="hljs-type">int</span> start, <span class="hljs-type">int</span> a)</span> </span>{
+    <span class="hljs-keyword">if</span> (a == <span class="hljs-number">1</span>) <span class="hljs-keyword">return</span> <span class="hljs-number">1</span>;
+
+    <span class="hljs-type">int</span> ways = <span class="hljs-number">0</span>;
+    <span class="hljs-keyword">for</span> (<span class="hljs-type">int</span> i = start; i &lt;= a; i++) {
+        <span class="hljs-comment">// 不选 i 时，循环会继续试下一个因数</span>
+        <span class="hljs-keyword">if</span> (a % i == <span class="hljs-number">0</span>) {
+            <span class="hljs-comment">// 同一个因数可以重复选，下一层仍从 i 开始</span>
+            ways += <span class="hljs-built_in">dfs</span>(i, a / i);
+        }
+    }
+    <span class="hljs-keyword">return</span> ways;
+}
+
+<span class="hljs-function"><span class="hljs-type">int</span> <span class="hljs-title">main</span><span class="hljs-params">()</span> </span>{
+    <span class="hljs-type">int</span> n;
+    cin &gt;&gt; n;
+    <span class="hljs-type">int</span> a;
+    <span class="hljs-keyword">while</span> (cin &gt;&gt; a) {
+        cout &lt;&lt; <span class="hljs-built_in">dfs</span>(<span class="hljs-number">2</span>, a) &lt;&lt; endl;
     }
 }
 </code></pre>
